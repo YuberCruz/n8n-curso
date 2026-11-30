@@ -1,0 +1,3649 @@
+﻿
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\content.config.ts ===
+import { defineCollection, z } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+/**
+ * ColecciÃ³n principal de MÃ³dulos del Curso.
+ * Soporta dos modalidades:
+ * 1. MÃ³dulo Ãºnico: El contenido completo reside en el archivo Markdown/MDX del mÃ³dulo (hasLessons: false o no especificado).
+ * 2. MÃ³dulo multiclase: El mÃ³dulo agrupa varias lecciones independientes (hasLessons: true).
+ */
+const modules = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/modules' }),
+  schema: z.object({
+    id: z.string(),
+    moduleNumber: z.number(),
+    title: z.string(),
+    shortTitle: z.string(),
+    description: z.string(),
+    duration: z.string().optional(),
+    badgeText: z.string().default('Pendiente'),
+    interactiveType: z.enum(['sequence-game', 'quiz-simulator', 'none']).default('none'),
+    hasLessons: z.boolean().default(false),
+    lessons: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        description: z.string().optional(),
+        order: z.number(),
+      })
+    ).optional(),
+  }),
+});
+
+/**
+ * ColecciÃ³n para lecciones/clases individuales cuando un mÃ³dulo requiera mÃºltiples pÃ¡ginas.
+ */
+const lessons = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/lessons' }),
+  schema: z.object({
+    id: z.string(),
+    moduleId: z.string(),
+    order: z.number(),
+    title: z.string(),
+    description: z.string().optional(),
+    duration: z.string().optional(),
+  }),
+});
+
+export const collections = {
+  modules,
+  lessons,
+};
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\common\AuthForms.astro ===
+---
+interface Props {
+  mode?: 'both' | 'register-only';
+  initialTab?: 'login' | 'register';
+  redirectOnSuccess?: string;
+}
+
+const {
+  mode = 'both',
+  initialTab = mode === 'register-only' ? 'register' : 'login',
+  redirectOnSuccess = '',
+} = Astro.props;
+
+const showTabs = mode === 'both';
+const startWithRegister = mode === 'register-only' || initialTab === 'register';
+---
+
+<div
+  class="auth-forms-root rounded-2xl bg-brand-surface border border-slate-800 shadow-2xl p-6 sm:p-8"
+  data-auth-mode={mode}
+  data-redirect-on-success={redirectOnSuccess}
+>
+  {
+    showTabs && (
+      <div class="flex rounded-xl bg-slate-900/90 p-1 border border-slate-800 mb-6" role="tablist">
+        <button
+          type="button"
+          data-auth-tab="login"
+          role="tab"
+          aria-selected={!startWithRegister ? 'true' : 'false'}
+          class:list={[
+            'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all',
+            !startWithRegister
+              ? 'bg-n8n text-white shadow-lg shadow-n8n/20'
+              : 'text-slate-400 hover:text-slate-200',
+          ]}
+        >
+          Iniciar SesiÃ³n
+        </button>
+        <button
+          type="button"
+          data-auth-tab="register"
+          role="tab"
+          aria-selected={startWithRegister ? 'true' : 'false'}
+          class:list={[
+            'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all',
+            startWithRegister
+              ? 'bg-n8n text-white shadow-lg shadow-n8n/20'
+              : 'text-slate-400 hover:text-slate-200',
+          ]}
+        >
+          Registrarse
+        </button>
+      </div>
+    )
+  }
+
+  <!-- Alerta de error compartida -->
+  <div
+    data-auth-error
+    class="hidden mb-5 rounded-xl bg-rose-950/60 border border-rose-700/60 px-4 py-3 text-sm text-rose-200"
+    role="alert"
+  ></div>
+
+  <!-- Formulario: Iniciar SesiÃ³n -->
+  {
+    showTabs && (
+      <form
+        data-auth-form="login"
+        class:list={['space-y-4', startWithRegister ? 'hidden' : '']}
+        novalidate
+      >
+        <div>
+          <label for="loginEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Correo ElectrÃ³nico
+          </label>
+          <input
+            type="email"
+            id="loginEmail"
+            name="email"
+            autocomplete="email"
+            placeholder="tu_correo@ejemplo.com"
+            required
+            class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+          />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            ContraseÃ±a
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Ingresa tu contraseÃ±a"
+              required
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 pl-4 pr-12 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+            />
+            <button
+              type="button"
+              data-toggle-password="loginPassword"
+              class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors"
+              aria-label="Mostrar u ocultar contraseÃ±a"
+            >
+              <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <p class="text-xs text-slate-400">
+            Â¿No tienes cuenta?
+            <a href="/registrarse" class="text-n8n hover:text-n8n-light font-semibold underline-offset-2 hover:underline">
+              Ir a Registrarse
+            </a>
+          </p>
+
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-n8n hover:bg-n8n-hover text-white text-sm font-bold shadow-lg shadow-n8n/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          >
+            Iniciar SesiÃ³n
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  <!-- Formulario: Registrarse -->
+  <form
+    data-auth-form="register"
+    class:list={['space-y-4', startWithRegister ? '' : 'hidden']}
+    novalidate
+  >
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="registerFirstName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Nombre
+        </label>
+        <input
+          type="text"
+          id="registerFirstName"
+          name="firstName"
+          autocomplete="given-name"
+          placeholder="Ej. Laura"
+          required
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+      </div>
+
+      <div>
+        <label for="registerLastName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Apellido
+        </label>
+        <input
+          type="text"
+          id="registerLastName"
+          name="lastName"
+          autocomplete="family-name"
+          placeholder="Ej. MartÃ­nez"
+          required
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+      </div>
+    </div>
+
+    <div>
+      <label for="registerEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+        Correo ElectrÃ³nico
+      </label>
+      <input
+        type="email"
+        id="registerEmail"
+        name="email"
+        autocomplete="email"
+        placeholder="tu_correo@ejemplo.com"
+        required
+        class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+      />
+    </div>
+
+    <div>
+      <label for="registerPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+        ContraseÃ±a
+      </label>
+      <div class="relative">
+        <input
+          type="password"
+          id="registerPassword"
+          name="password"
+          autocomplete="new-password"
+          placeholder="MÃ­nimo 6 caracteres"
+          minlength="6"
+          required
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 pl-4 pr-12 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+        <button
+          type="button"
+          data-toggle-password="registerPassword"
+          class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors"
+          aria-label="Mostrar u ocultar contraseÃ±a"
+        >
+          <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-1.5">
+        Debe tener al menos 6 caracteres.
+      </p>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+      {
+        mode === 'register-only' ? (
+          <a
+            href="/"
+            class="w-full sm:w-auto text-center px-4 py-2.5 text-sm font-medium text-slate-400 hover:text-slate-200 transition-colors"
+          >
+            â† Volver al inicio
+          </a>
+        ) : (
+          <p class="text-xs text-slate-400">
+            Â¿Ya tienes cuenta?
+            <button
+              type="button"
+              data-switch-to-tab="login"
+              class="text-n8n hover:text-n8n-light font-semibold underline-offset-2 hover:underline"
+            >
+              Inicia sesiÃ³n aquÃ­
+            </button>
+          </p>
+        )
+      }
+
+      <button
+        type="submit"
+        class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-n8n hover:bg-n8n-hover text-white text-sm font-bold shadow-lg shadow-n8n/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+      >
+        Crear Cuenta
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { loginUser, registerUser } from '@/scripts/progress';
+
+  document.querySelectorAll<HTMLElement>('.auth-forms-root').forEach((root) => {
+    const redirectOnSuccess = root.getAttribute('data-redirect-on-success') || '';
+    const errorBox = root.querySelector<HTMLElement>('[data-auth-error]');
+    const tabBtns = root.querySelectorAll<HTMLButtonElement>('[data-auth-tab]');
+    const loginForm = root.querySelector<HTMLFormElement>('[data-auth-form="login"]');
+    const registerForm = root.querySelector<HTMLFormElement>('[data-auth-form="register"]');
+
+    function showError(message: string) {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      if (!errorBox) return;
+      errorBox.textContent = '';
+      errorBox.classList.add('hidden');
+    }
+
+    function activateTab(tab: 'login' | 'register') {
+      hideError();
+      tabBtns.forEach((btn) => {
+        const isActive = btn.getAttribute('data-auth-tab') === tab;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.className = isActive
+          ? 'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all bg-n8n text-white shadow-lg shadow-n8n/20'
+          : 'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+      });
+      loginForm?.classList.toggle('hidden', tab !== 'login');
+      registerForm?.classList.toggle('hidden', tab !== 'register');
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-auth-tab');
+        if (tab === 'login' || tab === 'register') activateTab(tab);
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-switch-to-tab]').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const tab = trigger.getAttribute('data-switch-to-tab');
+        if (tab === 'login' || tab === 'register') activateTab(tab);
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-toggle-password]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-password');
+        const input = targetId ? (document.getElementById(targetId) as HTMLInputElement | null) : null;
+        if (!input) return;
+        const showing = input.type === 'password';
+        input.type = showing ? 'text' : 'password';
+        btn.querySelector('.eye-open')?.classList.toggle('hidden', showing);
+        btn.querySelector('.eye-closed')?.classList.toggle('hidden', !showing);
+      });
+    });
+
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const email = (loginForm.querySelector<HTMLInputElement>('#loginEmail')?.value ?? '').trim();
+      const password = loginForm.querySelector<HTMLInputElement>('#loginPassword')?.value ?? '';
+
+      const result = await loginUser(email, password);
+      if (!result.ok) {
+        showError(result.error ?? 'No se pudo iniciar sesiÃ³n.');
+        return;
+      }
+
+      loginForm.reset();
+      if (redirectOnSuccess) {
+        window.location.href = redirectOnSuccess;
+      }
+    });
+
+    registerForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const firstName = registerForm.querySelector<HTMLInputElement>('#registerFirstName')?.value ?? '';
+      const lastName = registerForm.querySelector<HTMLInputElement>('#registerLastName')?.value ?? '';
+      const email = registerForm.querySelector<HTMLInputElement>('#registerEmail')?.value ?? '';
+      const password = registerForm.querySelector<HTMLInputElement>('#registerPassword')?.value ?? '';
+
+      const result = await registerUser({ firstName, lastName, email, password });
+      if (!result.ok) {
+        showError(result.error ?? 'No se pudo completar el registro.');
+        return;
+      }
+
+      registerForm.reset();
+      if (redirectOnSuccess) {
+        window.location.href = redirectOnSuccess;
+      }
+    });
+  });
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\common\EmailModal.astro ===
+---
+---
+
+<dialog id="emailModal" class="backdrop:bg-slate-950/80 backdrop:backdrop-blur-sm rounded-2xl bg-brand-surface border border-slate-700 shadow-2xl p-0 w-full max-w-md m-auto text-slate-100 open:animate-pop-in">
+  <div class="p-6">
+    <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center gap-2 text-n8n">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+        <h3 class="text-lg font-bold text-slate-100">IdentificaciÃ³n de Estudiante</h3>
+      </div>
+      <button id="closeEmailModal" type="button" class="text-slate-400 hover:text-slate-200 transition-colors p-1" aria-label="Cerrar modal">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <p class="text-sm text-slate-400 mb-5">
+      Ingresa tu correo institucional o personal para sincronizar tu progreso en este dispositivo.
+    </p>
+
+    <form id="emailForm" class="space-y-4">
+      <div>
+        <label for="modalEmailInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Correo ElectrÃ³nico
+        </label>
+        <input
+          type="email"
+          id="modalEmailInput"
+          placeholder="tu_correo@ejemplo.com"
+          required
+          class="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button
+          type="button"
+          id="cancelEmailBtn"
+          class="px-4 py-2 text-sm font-medium text-slate-400 hover:text-slate-200 transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="px-5 py-2 text-sm font-semibold rounded-lg bg-n8n text-white hover:bg-n8n-hover shadow-lg shadow-n8n/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+        >
+          Guardar IdentificaciÃ³n
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+  import { getUserEmail, setUserEmail } from '@/scripts/progress';
+
+  const modal = document.getElementById('emailModal') as HTMLDialogElement | null;
+  const form = document.getElementById('emailForm') as HTMLFormElement | null;
+  const input = document.getElementById('modalEmailInput') as HTMLInputElement | null;
+  const closeBtn = document.getElementById('closeEmailModal');
+  const cancelBtn = document.getElementById('cancelEmailBtn');
+
+  function openModal() {
+    if (!modal) return;
+    const current = getUserEmail();
+    if (input && current) input.value = current;
+    modal.showModal();
+  }
+
+  function closeModal() {
+    modal?.close();
+  }
+
+  // Escuchar trigger global para abrir este modal desde cualquier parte
+  window.addEventListener('n8n:open-email-modal', openModal);
+
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+
+  modal?.addEventListener('click', (e) => {
+    // Cerrar al hacer clic en el backdrop
+    const rect = modal.getBoundingClientRect();
+    const isInDialog = (
+      rect.top <= e.clientY &&
+      e.clientY <= rect.top + rect.height &&
+      rect.left <= e.clientX &&
+      e.clientX <= rect.left + rect.width
+    );
+    if (!isInDialog) {
+      closeModal();
+    }
+  });
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (input && input.value.trim()) {
+      setUserEmail(input.value.trim());
+      closeModal();
+    }
+  });
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\common\ProgressBar.astro ===
+---
+interface Props {
+  moduleIds?: string[];
+}
+
+const { moduleIds = ['modulo-1', 'modulo-2', 'modulo-3'] } = Astro.props;
+---
+
+<div class="progress-widget" data-module-ids={JSON.stringify(moduleIds)}>
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-2">
+    <span class="text-[9px] font-black uppercase tracking-[0.18em] text-[#ff6d5a]/60">Progreso del Curso</span>
+    <span class="progress-percent-label text-xs font-black font-mono text-[#ff6d5a]">0%</span>
+  </div>
+
+  <!-- Barra principal estilo velocÃ­metro -->
+  <div class="relative w-full h-3 bg-[#1a1f2e] rounded-full overflow-hidden border border-[#ff6d5a]/10 shadow-inner">
+    <!-- Fondo animado -->
+    <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.03] to-transparent"></div>
+    <!-- Fill -->
+    <div
+      class="progress-fill h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden"
+      style="width: 0%; background: linear-gradient(90deg, #ff6d5a 0%, #ff9166 50%, #ffb347 100%);"
+    >
+      <!-- Shimmer dentro del fill -->
+      <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer"></div>
+    </div>
+  </div>
+
+  <!-- Detalles: videos + ejercicios -->
+  <div class="mt-2 space-y-1">
+    <div class="flex items-center justify-between">
+      <span class="text-[10px] text-slate-500 font-mono">mÃ³dulos</span>
+      <span class="progress-modules-label text-[10px] font-black text-slate-400 font-mono">0 / {moduleIds.length}</span>
+    </div>
+    <div class="flex items-center justify-between">
+      <span class="text-[10px] text-slate-500 font-mono flex items-center gap-1">
+        <svg class="w-3 h-3 text-[#ff6d5a]/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        videos vistos
+      </span>
+      <span class="progress-videos-label text-[10px] font-black text-[#ff6d5a]/80 font-mono">0 / 0</span>
+    </div>
+    <div class="flex items-center justify-between">
+      <span class="text-[10px] text-slate-500 font-mono flex items-center gap-1">
+        <svg class="w-3 h-3 text-emerald-500/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        ejercicios
+      </span>
+      <span class="progress-exercises-label text-[10px] font-black text-emerald-400/80 font-mono">0 / {moduleIds.length}</span>
+    </div>
+  </div>
+
+  <!-- Segmentos por mÃ³dulo -->
+  <div class="flex gap-1 mt-3">
+    {moduleIds.map((id, i) => (
+      <div class="flex-1 relative group">
+        <div
+          class="module-segment-bar h-1.5 rounded-full bg-[#1a1f2e] border border-white/5 overflow-hidden transition-all duration-500"
+          data-segment-id={id}
+        >
+          <div class="segment-fill h-full w-0 rounded-full transition-all duration-700" style="background: linear-gradient(90deg, #ff6d5a, #ffb347);"></div>
+        </div>
+        <span class="absolute -top-5 left-1/2 -translate-x-1/2 text-[8px] font-black text-slate-600 font-mono">M{i + 1}</span>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+  .animate-shimmer { animation: shimmer 2s infinite; }
+</style>
+
+<script>
+  import { calculateProgressStats, getProgress, PROGRESS_EVENT } from '@/scripts/progress';
+  import type { ModuleVideoProgress } from '@/scripts/progress';
+
+  function initProgressWidgets() {
+    const widgets = document.querySelectorAll('.progress-widget');
+
+    widgets.forEach((widget) => {
+      const rawIds = widget.getAttribute('data-module-ids');
+      const moduleIds: string[] = rawIds ? JSON.parse(rawIds) : [];
+
+      const fillEl = widget.querySelector('.progress-fill') as HTMLElement | null;
+      const percentEl = widget.querySelector('.progress-percent-label');
+      const modulesEl = widget.querySelector('.progress-modules-label');
+      const videosEl = widget.querySelector('.progress-videos-label');
+      const exercisesEl = widget.querySelector('.progress-exercises-label');
+
+      function update() {
+        const stats = calculateProgressStats(moduleIds);
+        const progress = getProgress();
+
+        // Calcular videos vistos
+        let totalVideos = 0;
+        let watchedVideos = 0;
+        let completedExercises = 0;
+
+        moduleIds.forEach((id) => {
+          const mvp = (progress as any)[`${id}_videos`] as Record<string, boolean> | undefined;
+          const videoCount = getModuleVideoCount(id);
+          totalVideos += videoCount;
+          if (mvp) {
+            watchedVideos += Object.values(mvp).filter(Boolean).length;
+          }
+          if (progress[id]) completedExercises++;
+        });
+
+        // Progreso combinado: 60% videos + 40% ejercicios
+        const videoRatio = totalVideos > 0 ? watchedVideos / totalVideos : 0;
+        const exerciseRatio = moduleIds.length > 0 ? completedExercises / moduleIds.length : 0;
+        const combinedPct = Math.round((videoRatio * 60 + exerciseRatio * 40));
+
+        if (fillEl) fillEl.style.width = `${combinedPct}%`;
+        if (percentEl) percentEl.textContent = `${combinedPct}%`;
+        if (modulesEl) modulesEl.textContent = `${stats.completedCount} / ${stats.total}`;
+        if (videosEl) videosEl.textContent = `${watchedVideos} / ${totalVideos}`;
+        if (exercisesEl) exercisesEl.textContent = `${completedExercises} / ${moduleIds.length}`;
+
+        // Segmentos por mÃ³dulo
+        moduleIds.forEach((id) => {
+          const seg = widget.querySelector(`[data-segment-id="${id}"]`);
+          const fill = seg?.querySelector('.segment-fill') as HTMLElement | null;
+          if (!fill) return;
+
+          const mvp = (progress as any)[`${id}_videos`] as Record<string, boolean> | undefined;
+          const videoCount = getModuleVideoCount(id);
+          const watched = mvp ? Object.values(mvp).filter(Boolean).length : 0;
+          const vRatio = videoCount > 0 ? watched / videoCount : 0;
+          const eRatio = progress[id] ? 1 : 0;
+          const pct = Math.round(vRatio * 60 + eRatio * 40);
+          fill.style.width = `${pct}%`;
+        });
+      }
+
+      window.addEventListener(PROGRESS_EVENT, update);
+      update();
+    });
+  }
+
+  // Mapa de cuÃ¡ntos videos tiene cada mÃ³dulo (actualizar si cambian los MDX)
+  function getModuleVideoCount(moduleId: string): number {
+    const counts: Record<string, number> = {
+      'modulo-1': 5,  // Video intro + 4 temÃ¡ticos
+      'modulo-2': 1,  // placeholder por defecto
+      'modulo-3': 1,
+    };
+    return counts[moduleId] ?? 1;
+  }
+
+  initProgressWidgets();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\common\Sidebar.astro ===
+---
+import { getCollection } from 'astro:content';
+import UserBox from './UserBox.astro';
+import ProgressBar from './ProgressBar.astro';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = Astro.url.pathname } = Astro.props;
+
+const modules = await getCollection('modules');
+modules.sort((a, b) => a.data.moduleNumber - b.data.moduleNumber);
+const moduleIds = modules.map((m) => m.data.id);
+---
+
+<!-- Overlay -->
+<div
+  id="sidebarOverlay"
+  class="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"
+  aria-hidden="true"
+></div>
+
+<!-- Sidebar colapsable: en desktop comienza colapsado (solo Ã­conos) y se expande al hover/toggle -->
+<aside
+  id="appSidebar"
+  class="sidebar-collapsed fixed top-0 left-0 bottom-0 z-50 flex flex-col bg-[#0a0c10] border-r border-[#ff6d5a]/20 shadow-2xl shadow-black/60 -translate-x-full lg:translate-x-0 transition-all duration-300 ease-in-out overflow-hidden"
+  style="width: 68px;"
+>
+  <!-- LÃ­nea de acento roja lateral (efecto deportivo) -->
+  <div class="absolute top-0 right-0 bottom-0 w-[2px] bg-gradient-to-b from-[#ff6d5a]/0 via-[#ff6d5a]/80 to-[#ff6d5a]/0 pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <div class="sidebar-header flex items-center justify-between px-3 py-4 border-b border-[#ff6d5a]/10 shrink-0 overflow-hidden">
+    <a href="/" class="flex items-center gap-3 group min-w-0">
+      <!-- Logo siempre visible -->
+      <div class="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff6d5a] to-orange-600 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-[#ff6d5a]/30 group-hover:scale-110 group-hover:shadow-[#ff6d5a]/50 transition-all duration-200">
+        âš¡
+      </div>
+      <!-- Texto visible solo expandido -->
+      <div class="sidebar-text overflow-hidden whitespace-nowrap transition-all duration-300">
+        <span class="block font-black text-white text-sm tracking-tight leading-tight">OVA n8n</span>
+        <span class="block text-[10px] text-[#ff6d5a]/70 font-mono font-semibold tracking-wider">ETITC 2026</span>
+      </div>
+    </a>
+
+    <!-- BotÃ³n toggle en desktop -->
+    <button
+      id="desktopSidebarToggle"
+      type="button"
+      class="hidden lg:flex shrink-0 w-7 h-7 items-center justify-center rounded-lg text-slate-500 hover:text-[#ff6d5a] hover:bg-[#ff6d5a]/10 transition-all duration-200"
+      aria-label="Expandir / colapsar menÃº"
+    >
+      <svg id="toggleIconExpand" class="w-4 h-4 sidebar-text-hide" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+      </svg>
+      <svg id="toggleIconCollapse" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+      </svg>
+    </button>
+
+    <!-- BotÃ³n cerrar en mÃ³vil -->
+    <button
+      id="closeSidebarBtn"
+      type="button"
+      class="lg:hidden shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-[#ff6d5a]/20 transition-colors"
+      aria-label="Cerrar"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div class="flex-1 overflow-y-auto overflow-x-hidden py-4 px-2 space-y-1 scrollbar-hide">
+
+    <!-- UserBox -->
+    <div class="sidebar-text overflow-hidden mb-2">
+      <UserBox />
+    </div>
+    <!-- Avatar mÃ­nimo colapsado -->
+    <div class="sidebar-icon-only flex justify-center mb-3">
+      <div class="w-9 h-9 rounded-xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/20 flex items-center justify-center text-[#ff6d5a] text-sm font-black" id="sidebarAvatarMini">ðŸ‘¤</div>
+    </div>
+
+    <!-- ProgressBar expandida -->
+    <div class="sidebar-text overflow-hidden mb-3 px-1">
+      <ProgressBar moduleIds={moduleIds} />
+    </div>
+    <!-- Progress dot colapsado -->
+    <div class="sidebar-icon-only flex justify-center mb-3">
+      <div class="relative w-9 h-9 flex items-center justify-center">
+        <svg class="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#1e293b" stroke-width="3"/>
+          <circle id="sidebarMiniProgress" cx="18" cy="18" r="15" fill="none" stroke="#ff6d5a" stroke-width="3" stroke-dasharray="0 94.25" stroke-linecap="round" class="transition-all duration-500"/>
+        </svg>
+        <span id="sidebarMiniPct" class="absolute text-[9px] font-black text-[#ff6d5a]">0%</span>
+      </div>
+    </div>
+
+    <!-- Label de secciÃ³n -->
+    <div class="sidebar-text px-2 mb-1">
+      <span class="text-[9px] font-black uppercase tracking-[0.2em] text-[#ff6d5a]/50">Nav</span>
+    </div>
+
+    <!-- Inicio -->
+    <a
+      href="/"
+      class:list={[
+        'nav-item group flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden',
+        currentPath === '/'
+          ? 'bg-[#ff6d5a]/15 text-white border border-[#ff6d5a]/30 shadow-sm shadow-[#ff6d5a]/10'
+          : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent',
+      ]}
+    >
+      {currentPath === '/' && <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-[#ff6d5a] rounded-r"></div>}
+      <span class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 group-hover:bg-[#ff6d5a]/20 group-hover:text-[#ff6d5a] transition-all text-base">ðŸ“Œ</span>
+      <span class="sidebar-text whitespace-nowrap text-sm font-semibold overflow-hidden">Inicio / MenÃº</span>
+      <!-- Tooltip para colapsado -->
+      <span class="sidebar-tooltip absolute left-14 bg-[#0a0c10] border border-[#ff6d5a]/30 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap z-50">Inicio / MenÃº</span>
+    </a>
+
+    <!-- Registrarse -->
+    <a
+      id="sidebarRegisterLink"
+      href="/registrarse"
+      class:list={[
+        'nav-item group flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden',
+        currentPath === '/registrarse' || currentPath === '/registrarse/'
+          ? 'bg-[#ff6d5a]/15 text-white border border-[#ff6d5a]/30'
+          : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent',
+      ]}
+    >
+      <span class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 group-hover:bg-[#ff6d5a]/20 group-hover:text-[#ff6d5a] transition-all text-base">ðŸ“</span>
+      <span class="sidebar-text whitespace-nowrap text-sm font-semibold overflow-hidden">Registrarse</span>
+      <span class="sidebar-tooltip absolute left-14 bg-[#0a0c10] border border-[#ff6d5a]/30 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap z-50">Registrarse</span>
+    </a>
+
+    <!-- Divisor MÃ³dulos -->
+    <div class="sidebar-text px-2 pt-3 pb-1">
+      <span class="text-[9px] font-black uppercase tracking-[0.2em] text-[#ff6d5a]/50">MÃ³dulos</span>
+    </div>
+    <div class="sidebar-icon-only w-6 h-[1px] bg-[#ff6d5a]/20 mx-auto my-2"></div>
+
+    <!-- Links de mÃ³dulos -->
+    {
+      modules.map((module) => {
+        const href = `/modulos/${module.data.id}`;
+        const isActive = currentPath === href || currentPath.startsWith(`${href}/`);
+        return (
+          <a
+            href={href}
+            data-sidebar-module-link
+            class:list={[
+              'nav-item group flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden',
+              isActive
+                ? 'bg-[#ff6d5a]/15 text-white border border-[#ff6d5a]/30 shadow-sm shadow-[#ff6d5a]/10'
+                : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent',
+            ]}
+          >
+            {isActive && <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-[#ff6d5a] rounded-r"></div>}
+            <!-- NÃºmero mÃ³dulo -->
+            <span class:list={[
+              'shrink-0 w-9 h-9 flex items-center justify-center rounded-lg text-xs font-black transition-all',
+              isActive
+                ? 'bg-[#ff6d5a] text-white shadow-sm shadow-[#ff6d5a]/40'
+                : 'bg-white/5 text-slate-300 group-hover:bg-[#ff6d5a]/20 group-hover:text-[#ff6d5a]',
+            ]}>
+              M{module.data.moduleNumber}
+            </span>
+            <!-- Texto + badge -->
+            <div class="sidebar-text flex-1 min-w-0 overflow-hidden">
+              <span class="block text-sm font-semibold truncate whitespace-nowrap">{module.data.shortTitle}</span>
+              <span
+                class="module-status-badge text-[9px] font-black px-1.5 py-0.5 rounded-full border transition-colors"
+                data-module-id={module.data.id}
+              >
+                Bloqueado
+              </span>
+            </div>
+            <!-- Tooltip colapsado -->
+            <span class="sidebar-tooltip absolute left-14 bg-[#0a0c10] border border-[#ff6d5a]/30 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap z-50">{module.data.shortTitle}</span>
+          </a>
+        );
+      })
+    }
+  </div>
+
+  <!-- FOOTER -->
+  <div class="sidebar-text shrink-0 px-4 py-3 border-t border-[#ff6d5a]/10 overflow-hidden">
+    <p class="text-[10px] text-slate-600 font-mono tracking-wider text-center">Virtual Aprende &copy; ETITC 2026</p>
+  </div>
+</aside>
+
+<style>
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Estado colapsado (default desktop) */
+  #appSidebar.sidebar-collapsed { width: 68px !important; }
+  #appSidebar.sidebar-collapsed .sidebar-text { max-width: 0; opacity: 0; overflow: hidden; }
+  #appSidebar.sidebar-collapsed .sidebar-icon-only { display: flex !important; }
+  #appSidebar.sidebar-collapsed .sidebar-tooltip { display: block; }
+
+  /* Estado expandido */
+  #appSidebar.sidebar-expanded { width: 272px !important; }
+  #appSidebar.sidebar-expanded .sidebar-text { max-width: 200px; opacity: 1; }
+  #appSidebar.sidebar-expanded .sidebar-icon-only { display: none !important; }
+  #appSidebar.sidebar-expanded .sidebar-tooltip { display: none; }
+
+  /* MÃ³vil siempre expandido cuando visible */
+  @media (max-width: 1023px) {
+    #appSidebar { width: 272px !important; }
+    #appSidebar .sidebar-text { max-width: 200px !important; opacity: 1 !important; }
+    #appSidebar .sidebar-icon-only { display: none !important; }
+    #appSidebar .sidebar-tooltip { display: none !important; }
+    #appSidebar #toggleIconExpand,
+    #appSidebar #toggleIconCollapse { display: none !important; }
+  }
+</style>
+
+<script>
+  import { getProgress, isLoggedIn, calculateProgressStats, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const sidebar = document.getElementById('appSidebar') as HTMLElement | null;
+  const overlay = document.getElementById('sidebarOverlay');
+  const closeBtn = document.getElementById('closeSidebarBtn');
+  const desktopToggle = document.getElementById('desktopSidebarToggle');
+  const iconExpand = document.getElementById('toggleIconExpand');
+  const iconCollapse = document.getElementById('toggleIconCollapse');
+  const registerLink = document.getElementById('sidebarRegisterLink');
+  const moduleLinks = document.querySelectorAll<HTMLAnchorElement>('[data-sidebar-module-link]');
+
+  // Estado desktop â€” colapsado por defecto
+  let isExpanded = false;
+
+  function setExpanded(val: boolean) {
+    isExpanded = val;
+    if (!sidebar) return;
+    if (val) {
+      sidebar.classList.remove('sidebar-collapsed');
+      sidebar.classList.add('sidebar-expanded');
+      iconExpand?.classList.add('hidden');
+      iconCollapse?.classList.remove('hidden');
+      // Ajustar padding del contenido principal
+      document.querySelectorAll<HTMLElement>('.main-content-offset').forEach(el => {
+        el.style.paddingLeft = '272px';
+      });
+    } else {
+      sidebar.classList.add('sidebar-collapsed');
+      sidebar.classList.remove('sidebar-expanded');
+      iconExpand?.classList.remove('hidden');
+      iconCollapse?.classList.add('hidden');
+      document.querySelectorAll<HTMLElement>('.main-content-offset').forEach(el => {
+        el.style.paddingLeft = '68px';
+      });
+    }
+    localStorage.setItem('n8n_sidebar_expanded', val ? '1' : '0');
+  }
+
+  // Restaurar preferencia guardada
+  const saved = localStorage.getItem('n8n_sidebar_expanded');
+  if (saved === '1') setExpanded(true);
+  else setExpanded(false);
+
+  desktopToggle?.addEventListener('click', () => setExpanded(!isExpanded));
+
+  // Expandir al hover en desktop cuando colapsado
+  sidebar?.addEventListener('mouseenter', () => {
+    if (window.innerWidth >= 1024 && !isExpanded) {
+      sidebar.classList.add('sidebar-expanded');
+      sidebar.classList.remove('sidebar-collapsed');
+      document.querySelectorAll<HTMLElement>('.main-content-offset').forEach(el => { el.style.paddingLeft = '272px'; });
+    }
+  });
+  sidebar?.addEventListener('mouseleave', () => {
+    if (window.innerWidth >= 1024 && !isExpanded) {
+      sidebar.classList.remove('sidebar-expanded');
+      sidebar.classList.add('sidebar-collapsed');
+      document.querySelectorAll<HTMLElement>('.main-content-offset').forEach(el => { el.style.paddingLeft = '68px'; });
+    }
+  });
+
+  // Mobile open/close
+  function openSidebar() {
+    sidebar?.classList.remove('-translate-x-full');
+    overlay?.classList.remove('opacity-0', 'pointer-events-none');
+    overlay?.classList.add('opacity-100');
+  }
+  function closeSidebar() {
+    sidebar?.classList.add('-translate-x-full');
+    overlay?.classList.add('opacity-0', 'pointer-events-none');
+    overlay?.classList.remove('opacity-100');
+  }
+  window.addEventListener('n8n:toggle-sidebar', () => {
+    sidebar?.classList.contains('-translate-x-full') ? openSidebar() : closeSidebar();
+  });
+  overlay?.addEventListener('click', closeSidebar);
+  closeBtn?.addEventListener('click', closeSidebar);
+
+  // Bloquear mÃ³dulos si no hay sesiÃ³n
+  moduleLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!isLoggedIn()) {
+        e.preventDefault();
+        closeSidebar();
+        window.location.href = '/?auth=required#authSection';
+      }
+    });
+  });
+
+  // Mini progress ring (colapsado)
+  function updateMiniRing() {
+    const moduleIds = ['modulo-1', 'modulo-2', 'modulo-3'];
+    const stats = calculateProgressStats(moduleIds);
+    const circumference = 2 * Math.PI * 15; // r=15
+    const offset = circumference - (stats.percentage / 100) * circumference;
+    const ring = document.getElementById('sidebarMiniProgress');
+    const pct = document.getElementById('sidebarMiniPct');
+    if (ring) ring.setAttribute('stroke-dasharray', `${circumference - offset} ${offset}`);
+    if (pct) pct.textContent = `${stats.percentage}%`;
+  }
+
+  // Badges de mÃ³dulos
+  function updateSidebarAuthAndBadges() {
+    const loggedIn = isLoggedIn();
+    const progress = getProgress();
+
+    registerLink?.classList.toggle('hidden', loggedIn);
+
+    const badges = document.querySelectorAll('.module-status-badge');
+    badges.forEach((badge) => {
+      const moduleId = badge.getAttribute('data-module-id');
+      if (!loggedIn) {
+        badge.textContent = 'ðŸ”’ Bloqueado';
+        badge.className = 'module-status-badge text-[9px] font-black px-1.5 py-0.5 rounded-full border bg-slate-900 text-slate-600 border-slate-800';
+      } else if (moduleId && progress[moduleId]) {
+        badge.textContent = 'âœ“ Completado';
+        badge.className = 'module-status-badge text-[9px] font-black px-1.5 py-0.5 rounded-full border bg-emerald-950/80 text-emerald-400 border-emerald-700/50';
+      } else {
+        badge.textContent = 'â–¶ Pendiente';
+        badge.className = 'module-status-badge text-[9px] font-black px-1.5 py-0.5 rounded-full border bg-[#ff6d5a]/10 text-[#ff6d5a]/70 border-[#ff6d5a]/20';
+      }
+    });
+
+    updateMiniRing();
+  }
+
+  window.addEventListener(PROGRESS_EVENT, updateSidebarAuthAndBadges);
+  updateSidebarAuthAndBadges();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\common\UserBox.astro ===
+---
+---
+
+<div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm mb-6">
+  <div class="flex items-center justify-between mb-1.5">
+    <span class="text-[11px] font-bold uppercase tracking-wider text-n8n">
+      Usuario Activo
+    </span>
+    <span id="userStatusDot" class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+  </div>
+
+  <p id="userEmailDisplay" class="text-sm font-medium text-slate-300 truncate" title="Sin sesiÃ³n iniciada">
+    Sin sesiÃ³n activa
+  </p>
+  <p id="userEmailSub" class="hidden text-[11px] text-slate-400 truncate mt-0.5"></p>
+
+  <!-- Acciones cuando NO hay sesiÃ³n -->
+  <div id="userGuestActions" class="mt-3 grid grid-cols-2 gap-2">
+    <a
+      href="/#authSection"
+      class="rounded-lg bg-n8n hover:bg-n8n-hover text-white text-xs font-semibold py-2 px-2.5 text-center transition-colors"
+    >
+      Iniciar SesiÃ³n
+    </a>
+    <a
+      href="/registrarse"
+      class="rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-2.5 border border-slate-700 text-center transition-colors"
+    >
+      Registrarse
+    </a>
+  </div>
+
+  <!-- Acciones cuando SÃ hay sesiÃ³n -->
+  <button
+    id="btnLogoutUser"
+    type="button"
+    class="hidden mt-3 w-full rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 border border-slate-700 transition-colors flex items-center justify-center gap-1.5"
+  >
+    <svg class="w-3.5 h-3.5 text-n8n" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+    </svg>
+    <span>Cerrar SesiÃ³n</span>
+  </button>
+</div>
+
+<script>
+  import { getUserProfile, isLoggedIn, logoutUser, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const emailDisplay = document.getElementById('userEmailDisplay');
+  const emailSub = document.getElementById('userEmailSub');
+  const statusDot = document.getElementById('userStatusDot');
+  const guestActions = document.getElementById('userGuestActions');
+  const logoutBtn = document.getElementById('btnLogoutUser');
+
+  function renderUser() {
+    const loggedIn = isLoggedIn();
+    const profile = getUserProfile();
+
+    if (loggedIn && profile) {
+      if (emailDisplay) {
+        emailDisplay.textContent = `${profile.firstName} ${profile.lastName}`;
+        emailDisplay.title = profile.email;
+      }
+      if (emailSub) {
+        emailSub.textContent = profile.email;
+        emailSub.classList.remove('hidden');
+      }
+      if (statusDot) {
+        statusDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+      }
+      guestActions?.classList.add('hidden');
+      logoutBtn?.classList.remove('hidden');
+    } else {
+      if (emailDisplay) {
+        emailDisplay.textContent = 'Sin sesiÃ³n activa';
+        emailDisplay.title = 'Inicia sesiÃ³n para acceder a los mÃ³dulos';
+      }
+      if (emailSub) {
+        emailSub.textContent = '';
+        emailSub.classList.add('hidden');
+      }
+      if (statusDot) {
+        statusDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-500';
+      }
+      guestActions?.classList.remove('hidden');
+      logoutBtn?.classList.add('hidden');
+    }
+  }
+
+  logoutBtn?.addEventListener('click', () => {
+    logoutUser();
+  });
+
+  window.addEventListener(PROGRESS_EVENT, renderUser);
+  renderUser();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\common\VideoPlaceholder.astro ===
+---
+interface Props {
+  title: string;
+  subtitle?: string;
+  videoUrl?: string;
+  videoIndex?: number;
+  moduleId?: string;
+}
+
+const { title, subtitle = 'Espacio Reservado para Video', videoUrl, videoIndex = 0, moduleId } = Astro.props;
+
+function extractYouTubeId(url?: string): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes('youtu.be')) {
+      return parsed.pathname.replace(/^\//, '').split('/')[0] || null;
+    }
+    if (parsed.hostname.includes('youtube.com')) {
+      if (parsed.pathname.startsWith('/embed/')) return parsed.pathname.split('/')[2] || null;
+      if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.split('/')[2] || null;
+      return parsed.searchParams.get('v');
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+const youtubeId = extractYouTubeId(videoUrl);
+// AÃ±adir enablejsapi para detectar cuando termina el video
+const embedUrl = youtubeId
+  ? `https://www.youtube.com/embed/${youtubeId}?rel=0&enablejsapi=1`
+  : null;
+---
+
+{
+  embedUrl ? (
+    <section
+      class="video-block my-10 rounded-2xl overflow-hidden shadow-2xl shadow-black/60 border border-[#ff6d5a]/20 relative"
+      data-module-id={moduleId}
+      data-video-index={videoIndex}
+      data-video-id={youtubeId}
+      style="background: linear-gradient(135deg, #0d0f15 0%, #111520 100%);"
+    >
+      {/* LÃ­nea acento superior */}
+      <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#ff6d5a] to-transparent"></div>
+
+      {/* Header */}
+      <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          {/* Play icon badge */}
+          <div class="shrink-0 w-9 h-9 rounded-xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/30 flex items-center justify-center text-[#ff6d5a]">
+            <svg class="w-4 h-4 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-sm font-black text-white leading-tight">{title}</h4>
+            {subtitle && <p class="text-[11px] text-slate-500 font-mono mt-0.5">{subtitle}</p>}
+          </div>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          {/* Badge "visto" */}
+          <span
+            class="video-watched-badge text-[10px] font-black px-2 py-1 rounded-full border transition-all duration-300 opacity-0"
+            style="background: rgba(16,185,129,0.1); color: #34d399; border-color: rgba(16,185,129,0.3);"
+          >
+            âœ“ Visto
+          </span>
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#ff6d5a] hover:text-white bg-[#ff6d5a]/10 hover:bg-[#ff6d5a] border border-[#ff6d5a]/30 hover:border-[#ff6d5a] px-3 py-1.5 rounded-lg transition-all duration-200"
+          >
+            YouTube â†—
+          </a>
+        </div>
+      </div>
+
+      {/* Player */}
+      <div class="relative w-full aspect-video bg-black">
+        <iframe
+          class="video-player absolute inset-0 w-full h-full border-0"
+          src={embedUrl}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+        {/* Overlay progress corner */}
+        <div class="absolute bottom-3 right-3 pointer-events-none">
+          <div class="video-progress-ring opacity-0 transition-opacity duration-500">
+            <svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90">
+              <circle cx="18" cy="18" r="14" fill="rgba(0,0,0,0.6)" stroke="#1a1f2e" stroke-width="3"/>
+              <circle
+                class="ring-fill"
+                cx="18" cy="18" r="14"
+                fill="none"
+                stroke="#ff6d5a"
+                stroke-width="3"
+                stroke-dasharray="0 87.96"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer barra de progreso watch */}
+      <div class="px-5 py-3 flex items-center gap-3 border-t border-white/5">
+        <span class="text-[10px] font-mono text-slate-600">progreso</span>
+        <div class="flex-1 h-1 bg-[#1a1f2e] rounded-full overflow-hidden">
+          <div class="video-watch-bar h-full w-0 rounded-full transition-all duration-300" style="background: linear-gradient(90deg, #ff6d5a, #ffb347);"></div>
+        </div>
+        <span class="video-watch-pct text-[10px] font-mono text-[#ff6d5a]/60">0%</span>
+      </div>
+    </section>
+  ) : (
+    <div class="my-10 rounded-2xl border border-dashed border-[#ff6d5a]/20 bg-[#0d0f15] p-10 text-center group hover:border-[#ff6d5a]/50 transition-all duration-300 relative overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-br from-[#ff6d5a]/3 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+      <div class="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/20 text-[#ff6d5a] group-hover:scale-110 transition-transform duration-300">
+        <svg class="h-8 w-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+      </div>
+      <h4 class="relative text-sm font-black text-slate-300 group-hover:text-white transition-colors">{title}</h4>
+      <p class="relative mt-1.5 text-[11px] text-slate-600 font-mono tracking-wider">[{subtitle}]</p>
+    </div>
+  )
+}
+
+<script>
+  import { PROGRESS_EVENT } from '@/scripts/progress';
+
+  // Marcar video como visto y actualizar barra de progreso interna
+  function initVideoBlocks() {
+    const blocks = document.querySelectorAll<HTMLElement>('.video-block');
+
+    blocks.forEach((block) => {
+      const moduleId = block.getAttribute('data-module-id');
+      const videoIndex = parseInt(block.getAttribute('data-video-index') ?? '0', 10);
+      const videoId = block.getAttribute('data-video-id');
+      const watchedBadge = block.querySelector('.video-watched-badge') as HTMLElement | null;
+      const watchBar = block.querySelector('.video-watch-bar') as HTMLElement | null;
+      const watchPct = block.querySelector('.video-watch-pct');
+      const iframe = block.querySelector('.video-player') as HTMLIFrameElement | null;
+
+      if (!videoId || !moduleId) return;
+
+      const storageKey = `${moduleId}_videos`;
+
+      function isWatched(): boolean {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          const map = raw ? JSON.parse(raw) : {};
+          return Boolean(map[videoId]);
+        } catch { return false; }
+      }
+
+      function markWatched() {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          const map = raw ? JSON.parse(raw) : {};
+          if (!map[videoId]) {
+            map[videoId] = true;
+            localStorage.setItem(storageKey, JSON.stringify(map));
+            window.dispatchEvent(new CustomEvent('n8n:progress-updated'));
+          }
+        } catch {}
+      }
+
+      function refreshUI() {
+        if (isWatched() && watchedBadge) {
+          watchedBadge.style.opacity = '1';
+          if (watchBar) watchBar.style.width = '100%';
+          if (watchPct) watchPct.textContent = '100%';
+        }
+      }
+
+      refreshUI();
+      window.addEventListener(PROGRESS_EVENT, refreshUI);
+
+      // YouTube IFrame API: detectar cuando termina el video
+      if (iframe) {
+        // SimulaciÃ³n de progreso: observar si el iframe tiene foco (usuario interactuÃ³)
+        // y marcar como visto despuÃ©s de 30s de foco
+        let watchTimer: ReturnType<typeof setTimeout> | null = null;
+        let watchSeconds = 0;
+
+        window.addEventListener('blur', () => {
+          // Si el iframe tiene foco, el usuario estÃ¡ viendo el video
+          if (document.activeElement === iframe) {
+            watchTimer = setInterval(() => {
+              watchSeconds++;
+              const pct = Math.min(100, watchSeconds);
+              if (watchBar) watchBar.style.width = `${pct}%`;
+              if (watchPct) watchPct.textContent = `${pct}%`;
+              if (watchSeconds >= 30) {
+                markWatched();
+                refreshUI();
+                if (watchTimer) clearInterval(watchTimer);
+              }
+            }, 1000);
+          }
+        });
+
+        window.addEventListener('focus', () => {
+          if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+        });
+
+        // TambiÃ©n marcar al hacer clic en el enlace de YouTube externo
+        const ytLink = block.querySelector('a[target="_blank"]');
+        ytLink?.addEventListener('click', () => {
+          setTimeout(() => { markWatched(); refreshUI(); }, 500);
+        });
+      }
+    });
+  }
+
+  initVideoBlocks();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\interactive\NodeSimulator.astro ===
+---
+interface Props {
+  moduleId?: string;
+}
+
+const { moduleId = 'modulo-3' } = Astro.props;
+---
+
+<div class="my-12 rounded-2xl bg-brand-surface border border-slate-800 p-6 sm:p-8 shadow-2xl" id="nodeSimulator">
+  <!-- Header del Simulador -->
+  <div class="text-center max-w-2xl mx-auto mb-8">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-n8n/10 text-n8n text-xs font-bold uppercase tracking-wider mb-2">
+      âš¡ Entorno PrÃ¡ctico
+    </div>
+    <h3 class="text-2xl sm:text-3xl font-black text-slate-100 mb-2">
+      n8n Workspace Simulator
+    </h3>
+    <p class="text-xs sm:text-sm text-slate-400 mb-4">
+      Arrastra los nodos desde la paleta superior y suÃ©ltalos en las posiciones del lienzo para construir el flujo de datos de izquierda a derecha.
+    </p>
+    <div class="inline-block bg-slate-900 border border-slate-800 rounded-xl px-4 py-2 text-xs font-medium text-amber-400">
+      ðŸŽ¯ <strong>MisiÃ³n PrÃ¡ctica:</strong> Recibir Lead âž” Validar Email âž” Crear Borrador con IA âž” Enviar Email âž” Notificar a Slack
+    </div>
+  </div>
+
+  <!-- Paleta de Nodos -->
+  <div class="mb-6">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+      Nodos Disponibles en la Paleta:
+    </p>
+    <div
+      id="simPalette"
+      class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-wrap gap-2.5 min-h-[70px] items-center"
+    >
+      <div
+        class="sim-node cursor-grab active:cursor-grabbing px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold select-none flex flex-col shadow transition-all hover:scale-105"
+        draggable="true"
+        id="node-slack"
+      >
+        <span class="flex items-center gap-1.5 text-purple-400">
+          <span class="w-2 h-2 rounded-full bg-purple-400"></span> Slack Node
+        </span>
+        <span class="text-[10px] text-slate-400 font-mono">POST /chat.postMessage</span>
+      </div>
+
+      <div
+        class="sim-node cursor-grab active:cursor-grabbing px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold select-none flex flex-col shadow transition-all hover:scale-105"
+        draggable="true"
+        id="node-if"
+      >
+        <span class="flex items-center gap-1.5 text-amber-400">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span> IF Node
+        </span>
+        <span class="text-[10px] text-slate-400 font-mono">{'{{ $json.email }} != null'}</span>
+      </div>
+
+      <div
+        class="sim-node cursor-grab active:cursor-grabbing px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold select-none flex flex-col shadow transition-all hover:scale-105"
+        draggable="true"
+        id="node-gmail"
+      >
+        <span class="flex items-center gap-1.5 text-rose-400">
+          <span class="w-2 h-2 rounded-full bg-rose-400"></span> Gmail Node
+        </span>
+        <span class="text-[10px] text-slate-400 font-mono">Send Email (OAuth2)</span>
+      </div>
+
+      <div
+        class="sim-node cursor-grab active:cursor-grabbing px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold select-none flex flex-col shadow transition-all hover:scale-105"
+        draggable="true"
+        id="node-webhook"
+      >
+        <span class="flex items-center gap-1.5 text-emerald-400">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Webhook Node
+        </span>
+        <span class="text-[10px] text-slate-400 font-mono">Listen POST /lead</span>
+      </div>
+
+      <div
+        class="sim-node cursor-grab active:cursor-grabbing px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold select-none flex flex-col shadow transition-all hover:scale-105"
+        draggable="true"
+        id="node-openai"
+      >
+        <span class="flex items-center gap-1.5 text-sky-400">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span> OpenAI Node
+        </span>
+        <span class="text-[10px] text-slate-400 font-mono">Create Completion</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lienzo / Canvas de Trabajo -->
+  <div class="mb-6">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+      Lienzo de EjecuciÃ³n (Secuencia de 5 Pasos):
+    </p>
+    <div class="p-4 sm:p-6 rounded-2xl bg-slate-950 border border-slate-800 overflow-x-auto">
+      <div class="flex items-center gap-2 min-w-[700px] justify-between">
+        {
+          [1, 2, 3, 4, 5].map((step, idx) => (
+            <>
+              <div
+                class="sim-target w-36 h-24 rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/40 flex flex-col items-center justify-center p-2 text-center transition-all"
+                data-step={step}
+              >
+                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                  Paso {step}
+                </span>
+                <span class="text-[11px] text-slate-600 italic target-hint">Soltar aquÃ­</span>
+              </div>
+
+              {idx < 4 && (
+                <div class="text-slate-600 font-black text-lg select-none px-1">
+                  âž”
+                </div>
+              )}
+            </>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Controles y Terminal de Salida -->
+  <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
+    <div class="flex items-center gap-3">
+      <button
+        type="button"
+        id="btnExecuteSim"
+        class="px-6 py-3 rounded-xl bg-n8n hover:bg-n8n-hover text-white font-bold text-sm shadow-lg shadow-n8n/25 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
+      >
+        <span>â–¶</span> Execute Workflow
+      </button>
+
+      <button
+        type="button"
+        id="btnResetSim"
+        class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+      >
+        â†º Reiniciar Lienzo
+      </button>
+    </div>
+
+    <p class="text-xs text-slate-500">
+      Tip: TambiÃ©n puedes hacer clic sobre un nodo para enviarlo a la siguiente casilla libre.
+    </p>
+  </div>
+
+  <!-- Consola de salida -->
+  <div
+    id="simConsole"
+    class="mt-6 rounded-xl bg-slate-950 border border-slate-800 p-4 font-mono text-xs text-slate-300 leading-relaxed hidden"
+  ></div>
+</div>
+
+<script>
+  import { setModuleCompleted } from '@/scripts/progress';
+
+  const simulator = document.getElementById('nodeSimulator');
+  if (simulator) {
+    const palette = document.getElementById('simPalette') as HTMLElement;
+    const nodes = simulator.querySelectorAll('.sim-node');
+    const targets = simulator.querySelectorAll('.sim-target');
+    const executeBtn = document.getElementById('btnExecuteSim');
+    const resetBtn = document.getElementById('btnResetSim');
+    const consoleOut = document.getElementById('simConsole') as HTMLElement;
+
+    const correctSequence = ['node-webhook', 'node-if', 'node-openai', 'node-gmail', 'node-slack'];
+
+    // Drag & Drop
+    nodes.forEach((node) => {
+      node.addEventListener('dragstart', (e) => {
+        const dragEvent = e as DragEvent;
+        node.classList.add('opacity-50');
+        dragEvent.dataTransfer?.setData('text/plain', node.id);
+      });
+
+      node.addEventListener('dragend', () => {
+        node.classList.remove('opacity-50');
+      });
+
+      // Soporte para hacer clic y colocar en la siguiente casilla libre
+      node.addEventListener('click', () => {
+        // Si estÃ¡ en la paleta, mover a la primera casilla libre
+        if (node.parentElement === palette) {
+          for (const target of targets) {
+            if (!target.querySelector('.sim-node')) {
+              const hint = target.querySelector('.target-hint');
+              if (hint) (hint as HTMLElement).style.display = 'none';
+              target.appendChild(node);
+              return;
+            }
+          }
+        } else {
+          // Si estÃ¡ en un target, devolver a la paleta
+          const parentTarget = node.parentElement;
+          palette.appendChild(node);
+          const hint = parentTarget?.querySelector('.target-hint');
+          if (hint) (hint as HTMLElement).style.display = 'block';
+        }
+      });
+    });
+
+    targets.forEach((target) => {
+      target.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        target.classList.add('border-n8n', 'bg-n8n/5');
+      });
+
+      target.addEventListener('dragleave', () => {
+        target.classList.remove('border-n8n', 'bg-n8n/5');
+      });
+
+      target.addEventListener('drop', (e) => {
+        e.preventDefault();
+        target.classList.remove('border-n8n', 'bg-n8n/5');
+
+        const dragEvent = e as DragEvent;
+        const nodeId = dragEvent.dataTransfer?.getData('text/plain');
+        if (!nodeId) return;
+
+        const draggedNode = document.getElementById(nodeId);
+        if (!draggedNode) return;
+
+        // Si ya hay un nodo en este target, devolverlo a la paleta
+        const existingNode = target.querySelector('.sim-node');
+        if (existingNode && existingNode !== draggedNode) {
+          palette.appendChild(existingNode);
+        }
+
+        const hint = target.querySelector('.target-hint');
+        if (hint) (hint as HTMLElement).style.display = 'none';
+
+        target.appendChild(draggedNode);
+      });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      nodes.forEach((node) => {
+        palette.appendChild(node);
+      });
+      targets.forEach((target) => {
+        const hint = target.querySelector('.target-hint');
+        if (hint) (hint as HTMLElement).style.display = 'block';
+      });
+      consoleOut.classList.add('hidden');
+      consoleOut.innerHTML = '';
+    });
+
+    executeBtn?.addEventListener('click', () => {
+      consoleOut.classList.remove('hidden');
+      consoleOut.innerHTML = '<span class="text-sky-400">> [SIMULATOR] Compilando pipeline de nodos...</span><br/>';
+
+      const currentOrder: string[] = [];
+      let incomplete = false;
+
+      targets.forEach((t) => {
+        const childNode = t.querySelector('.sim-node');
+        if (childNode) {
+          currentOrder.push(childNode.id);
+        } else {
+          incomplete = true;
+        }
+      });
+
+      setTimeout(() => {
+        if (incomplete || currentOrder.length < 5) {
+          consoleOut.innerHTML +=
+            '<span class="text-rose-400">> ERROR: Faltan nodos en el lienzo. Conecta los 5 pasos de la misiÃ³n.</span>';
+          return;
+        }
+
+        const isMatch = JSON.stringify(currentOrder) === JSON.stringify(correctSequence);
+
+        if (isMatch) {
+          consoleOut.innerHTML +=
+            '<span class="text-slate-400">> [OK] Escuchando Webhook POST /lead...</span><br/>';
+          consoleOut.innerHTML +=
+            '<span class="text-slate-400">> [OK] Evaluando condiciÃ³n IF (email != null)...</span><br/>';
+          consoleOut.innerHTML +=
+            '<span class="text-slate-400">> [OK] OpenAI Completion invocada con Ã©xito...</span><br/>';
+          consoleOut.innerHTML +=
+            '<span class="text-slate-400">> [OK] Enviando correo electrÃ³nico con Gmail API...</span><br/>';
+          consoleOut.innerHTML +=
+            '<span class="text-slate-400">> [OK] NotificaciÃ³n enviada al canal de Slack #leads-vip...</span><br/>';
+          consoleOut.innerHTML +=
+            '<span class="text-emerald-400 font-bold">> SUCCESS: Â¡Workflow ejecutado con cÃ³digo 0! Felicitaciones, MÃ³dulo III Completado ðŸŽ‰</span>';
+
+          setModuleCompleted('modulo-3', true);
+        } else {
+          consoleOut.innerHTML +=
+            '<span class="text-rose-400">> ERROR 500: Secuencia incorrecta. Recuerda la misiÃ³n: Recibir Lead âž” Validar Email âž” Crear Borrador con IA âž” Enviar Email âž” Notificar a Slack.</span>';
+        }
+      }, 500);
+    });
+  }
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\interactive\SequenceGame.astro ===
+---
+interface Block {
+  id: string;
+  text: string;
+}
+
+interface Level {
+  id: number;
+  name: string;
+  scenario: string;
+  blocks: Block[];
+  correctOrder: string[];
+}
+
+interface Props {
+  moduleId: string;
+  title: string;
+  subtitle: string;
+  introText?: string;
+  levels: Level[];
+}
+
+const {
+  moduleId,
+  title,
+  subtitle,
+  introText = 'Ordena los bloques en la secuencia lÃ³gica correcta segÃºn la regla de oro: Disparador âž” CondiciÃ³n âž” Camino SÃ­ âž” Camino No âž” AcciÃ³n Final.',
+  levels,
+} = Astro.props;
+
+const gameInstanceId = `seq-game-${moduleId}`;
+---
+
+<div
+  id={gameInstanceId}
+  class="my-12 rounded-2xl bg-brand-surface border border-slate-800 p-6 sm:p-8 shadow-2xl relative overflow-hidden"
+  data-module-id={moduleId}
+  data-levels={JSON.stringify(levels)}
+>
+  <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-n8n via-sky-500 to-emerald-500"></div>
+
+  <!-- Pantalla 0: IntroducciÃ³n -->
+  <div class="game-screen screen-intro text-center py-4">
+    <span class="inline-block px-3 py-1 rounded-full bg-n8n/10 text-n8n text-xs font-bold uppercase tracking-wider mb-3">
+      Reto Interactivo
+    </span>
+    <h3 class="text-2xl sm:text-3xl font-black text-slate-100 mb-2">
+      {title}
+    </h3>
+    <p class="text-slate-400 max-w-xl mx-auto text-sm sm:text-base mb-6">
+      {subtitle}
+    </p>
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 max-w-lg mx-auto mb-8 text-left text-xs sm:text-sm text-slate-300">
+      <p class="font-semibold text-sky-400 mb-1">ðŸ’¡ Regla de Oro:</p>
+      <p>{introText}</p>
+    </div>
+    <button
+      type="button"
+      class="btn-start-game px-8 py-3.5 rounded-xl bg-n8n text-white font-bold text-sm sm:text-base hover:bg-n8n-hover shadow-lg shadow-n8n/25 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+    >
+      Comenzar EvaluaciÃ³n
+    </button>
+  </div>
+
+  <!-- Pantalla DinÃ¡mica de Nivel -->
+  <div class="game-screen screen-level hidden">
+    <!-- Indicador de Progreso del Juego -->
+    <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-n8n block">
+          Nivel <span class="current-level-num">1</span> de {levels.length}
+        </span>
+        <h4 class="current-level-title text-lg font-bold text-slate-100">
+          Reto
+        </h4>
+      </div>
+
+      <div class="flex items-center gap-1.5 level-dots-container">
+        {levels.map((_, idx) => (
+          <div
+            class="level-dot w-2.5 h-2.5 rounded-full bg-slate-700 transition-all duration-300"
+            data-dot-index={idx}
+          />
+        ))}
+      </div>
+    </div>
+
+    <p class="current-level-scenario text-sm text-slate-300 mb-6 bg-slate-900/60 p-4 rounded-xl border border-slate-800/80">
+      Escenario
+    </p>
+
+    <!-- Opciones de Bloques -->
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        Bloques Disponibles (Haz clic en el orden correcto):
+      </p>
+      <div class="grid grid-cols-1 gap-2.5 options-container mb-6"></div>
+    </div>
+
+    <!-- Ãrea de Secuencia Ordenada -->
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+        Tu Secuencia Construida:
+      </p>
+      <div class="min-h-[140px] rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/50 p-3 sm:p-4 flex flex-col gap-2 sequence-container">
+        <p class="sequence-empty-placeholder text-xs text-slate-500 italic text-center my-auto">
+          Haz clic en los bloques superiores para aÃ±adirlos a la secuencia...
+        </p>
+      </div>
+    </div>
+
+    <!-- Mensaje de Feedback -->
+    <div class="feedback-msg min-h-[30px] my-4 text-sm font-semibold text-center transition-all"></div>
+
+    <!-- Controles -->
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+      <button
+        type="button"
+        class="btn-reset-level px-4 py-2 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 border border-slate-700/60 transition-colors"
+      >
+        â†º Deshacer Todo
+      </button>
+
+      <button
+        type="button"
+        class="btn-next-level hidden px-6 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow-md shadow-emerald-900/50 transition-all cursor-pointer"
+      >
+        Continuar al Siguiente Nivel â†’
+      </button>
+    </div>
+  </div>
+
+  <!-- Pantalla Final: Â¡Felicidades! -->
+  <div class="game-screen screen-success hidden text-center py-6">
+    <div class="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mx-auto mb-4 border border-emerald-500/30">
+      ðŸŽ‰
+    </div>
+    <h3 class="text-2xl sm:text-3xl font-black text-slate-100 mb-2">
+      Â¡MÃ³dulo Aprobado!
+    </h3>
+    <p class="text-slate-300 max-w-md mx-auto text-sm sm:text-base mb-6">
+      Has ordenado con Ã©xito todas las secuencias lÃ³gicas. Tu progreso ha sido registrado y el mÃ³dulo se encuentra completado.
+    </p>
+    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-950/60 border border-emerald-700/50 text-emerald-400 text-xs font-semibold mb-6">
+      <span>âœ“ Registrado en LocalStorage</span>
+    </div>
+    <div class="block">
+      <button
+        type="button"
+        class="btn-restart-game px-6 py-2.5 text-xs sm:text-sm font-semibold text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 border border-slate-700 transition-colors"
+      >
+        Volver a Repasar el Reto
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { setModuleCompleted } from '@/scripts/progress';
+
+  interface Block {
+    id: string;
+    text: string;
+  }
+
+  interface Level {
+    id: number;
+    name: string;
+    scenario: string;
+    blocks: Block[];
+    correctOrder: string[];
+  }
+
+  function initSequenceGames() {
+    const gameWrappers = document.querySelectorAll('[id^="seq-game-"]');
+
+    gameWrappers.forEach((wrapper) => {
+      const moduleId = wrapper.getAttribute('data-module-id') || '';
+      const rawLevels = wrapper.getAttribute('data-levels');
+      const levels: Level[] = rawLevels ? JSON.parse(rawLevels) : [];
+      if (!levels.length) return;
+
+      const introScreen = wrapper.querySelector('.screen-intro') as HTMLElement;
+      const levelScreen = wrapper.querySelector('.screen-level') as HTMLElement;
+      const successScreen = wrapper.querySelector('.screen-success') as HTMLElement;
+
+      const btnStart = wrapper.querySelector('.btn-start-game');
+      const btnReset = wrapper.querySelector('.btn-reset-level');
+      const btnNext = wrapper.querySelector('.btn-next-level') as HTMLElement;
+      const btnRestart = wrapper.querySelector('.btn-restart-game');
+
+      const titleEl = wrapper.querySelector('.current-level-title');
+      const numEl = wrapper.querySelector('.current-level-num');
+      const scenarioEl = wrapper.querySelector('.current-level-scenario');
+      const optionsContainer = wrapper.querySelector('.options-container') as HTMLElement;
+      const sequenceContainer = wrapper.querySelector('.sequence-container') as HTMLElement;
+      const feedbackEl = wrapper.querySelector('.feedback-msg') as HTMLElement;
+      const dots = wrapper.querySelectorAll('.level-dot');
+
+      let currentLevelIndex = 0;
+      let currentSequence: string[] = [];
+
+      function showScreen(screen: 'intro' | 'level' | 'success') {
+        introScreen.classList.add('hidden');
+        levelScreen.classList.add('hidden');
+        successScreen.classList.add('hidden');
+
+        if (screen === 'intro') introScreen.classList.remove('hidden');
+        if (screen === 'level') levelScreen.classList.remove('hidden');
+        if (screen === 'success') successScreen.classList.remove('hidden');
+      }
+
+      function updateDots() {
+        dots.forEach((dot, idx) => {
+          if (idx === currentLevelIndex) {
+            dot.className = 'level-dot w-3 h-3 rounded-full bg-n8n shadow-md shadow-n8n/50';
+          } else if (idx < currentLevelIndex) {
+            dot.className = 'level-dot w-2.5 h-2.5 rounded-full bg-emerald-500';
+          } else {
+            dot.className = 'level-dot w-2.5 h-2.5 rounded-full bg-slate-700';
+          }
+        });
+      }
+
+      function renderCurrentLevel() {
+        const level = levels[currentLevelIndex];
+        currentSequence = [];
+
+        if (numEl) numEl.textContent = String(currentLevelIndex + 1);
+        if (titleEl) titleEl.textContent = level.name;
+        if (scenarioEl) scenarioEl.textContent = level.scenario;
+
+        updateDots();
+
+        // Limpiar feedback y botÃ³n siguiente
+        if (feedbackEl) {
+          feedbackEl.textContent = '';
+          feedbackEl.className = 'feedback-msg min-h-[30px] my-4 text-sm font-semibold text-center transition-all';
+        }
+        btnNext.classList.add('hidden');
+
+        // Limpiar secuencia
+        sequenceContainer.innerHTML =
+          '<p class="sequence-empty-placeholder text-xs text-slate-500 italic text-center my-auto">Haz clic en los bloques superiores para aÃ±adirlos a la secuencia...</p>';
+
+        // Renderizar opciones
+        optionsContainer.innerHTML = '';
+        level.blocks.forEach((block) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'block-choice w-full text-left p-3 sm:p-3.5 rounded-xl bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-sky-500/50 text-slate-200 text-xs sm:text-sm font-medium transition-all hover:translate-x-1 cursor-pointer flex items-center gap-2.5';
+          btn.setAttribute('data-block-id', block.id);
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span><span>${block.text}</span>`;
+
+          btn.addEventListener('click', () => {
+            selectBlock(block, btn, level);
+          });
+
+          optionsContainer.appendChild(btn);
+        });
+      }
+
+      function selectBlock(block: Block, btnElement: HTMLElement, level: Level) {
+        if (currentSequence.length >= level.correctOrder.length) return;
+
+        // Ocultar placeholder
+        const placeholder = sequenceContainer.querySelector('.sequence-empty-placeholder');
+        if (placeholder) placeholder.remove();
+
+        currentSequence.push(block.id);
+        btnElement.classList.add('opacity-30', 'pointer-events-none', 'scale-98');
+
+        // Crear item en secuencia
+        const stepNum = currentSequence.length;
+        const seqItem = document.createElement('div');
+        seqItem.className =
+          'sequence-item p-3 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-200 text-xs sm:text-sm font-medium flex items-center gap-2.5 animate-pop-in';
+        seqItem.innerHTML = `<span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sky-500 text-[10px] font-black text-slate-950">${stepNum}</span><span>${block.text}</span>`;
+        sequenceContainer.appendChild(seqItem);
+
+        // Si ya seleccionÃ³ todos los bloques, validar
+        if (currentSequence.length === level.correctOrder.length) {
+          validateSequence(level);
+        }
+      }
+
+      function validateSequence(level: Level) {
+        const isCorrect = JSON.stringify(currentSequence) === JSON.stringify(level.correctOrder);
+
+        if (isCorrect) {
+          feedbackEl.textContent = 'Â¡Excelente! El orden lÃ³gico es perfecto. âœ…';
+          feedbackEl.className = 'feedback-msg min-h-[30px] my-4 text-sm font-bold text-center text-emerald-400';
+
+          if (currentLevelIndex < levels.length - 1) {
+            btnNext.textContent = 'Ir al Siguiente Reto â†’';
+            btnNext.classList.remove('hidden');
+          } else {
+            // Ãšltimo nivel completado: registrar en localStorage
+            setModuleCompleted(moduleId, true);
+            btnNext.textContent = 'Finalizar y Completar MÃ³dulo ðŸŽ‰';
+            btnNext.classList.remove('hidden');
+          }
+        } else {
+          feedbackEl.textContent =
+            'La secuencia no es la mÃ¡s lÃ³gica. Revisa el orden causa-efecto y pulsa "Deshacer Todo" para intentar de nuevo. âŒ';
+          feedbackEl.className = 'feedback-msg min-h-[30px] my-4 text-sm font-bold text-center text-rose-400';
+        }
+      }
+
+      function resetCurrentLevel() {
+        renderCurrentLevel();
+      }
+
+      btnStart?.addEventListener('click', () => {
+        currentLevelIndex = 0;
+        showScreen('level');
+        renderCurrentLevel();
+      });
+
+      btnReset?.addEventListener('click', resetCurrentLevel);
+
+      btnNext?.addEventListener('click', () => {
+        if (currentLevelIndex < levels.length - 1) {
+          currentLevelIndex++;
+          renderCurrentLevel();
+        } else {
+          showScreen('success');
+        }
+      });
+
+      btnRestart?.addEventListener('click', () => {
+        currentLevelIndex = 0;
+        showScreen('intro');
+      });
+    });
+  }
+
+  initSequenceGames();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\components\interactive\TechnicalQuiz.astro ===
+---
+interface Props {
+  moduleId?: string;
+}
+
+const { moduleId = 'modulo-3' } = Astro.props;
+---
+
+<div class="my-10 rounded-2xl bg-brand-surface border border-slate-800 p-6 sm:p-8 shadow-xl" id="quizTechnicalWrapper">
+  <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-800">
+    <div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-bold text-lg">
+      ðŸ“
+    </div>
+    <div>
+      <h3 class="text-xl font-black text-slate-100 m-0">
+        Cuestionario de Arquitectura, IA y Resiliencia
+      </h3>
+      <p class="text-xs text-slate-400 m-0">
+        EvalÃºa tu comprensiÃ³n teÃ³rica antes de pasar a la prÃ¡ctica.
+      </p>
+    </div>
+  </div>
+
+  <form id="quizForm" class="space-y-6">
+    <!-- Pregunta 1 -->
+    <fieldset class="space-y-3 bg-slate-900/60 p-4 sm:p-5 rounded-xl border border-slate-800/80">
+      <legend class="text-sm sm:text-base font-bold text-slate-200 mb-2">
+        1. Â¿CuÃ¡l es la funciÃ³n principal de una API Key al integrar OpenAI o WhatsApp en n8n?
+      </legend>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q1" value="a" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">Modificar los colores y la apariencia grÃ¡fica de los nodos en el lienzo.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q1" value="b" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">Servir como un token o carnet de autenticaciÃ³n seguro que autoriza a n8n a usar el servicio en nombre de la cuenta.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q1" value="c" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">Aumentar la velocidad de conexiÃ³n a internet de la mÃ¡quina local.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Pregunta 2 -->
+    <fieldset class="space-y-3 bg-slate-900/60 p-4 sm:p-5 rounded-xl border border-slate-800/80">
+      <legend class="text-sm sm:text-base font-bold text-slate-200 mb-2">
+        2. Si una API externa falla por una caÃ­da momentÃ¡nea del servidor, Â¿quÃ© mecanismo evita que el flujo falle inmediatamente?
+      </legend>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q2" value="a" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">La funciÃ³n de Reintentos (Retry on Fail) configurada en el nodo.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q2" value="b" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">Eliminar el nodo y volver a conectarlo manualmente.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q2" value="c" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">El nodo Split Out sin parÃ¡metros adicionales.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Pregunta 3 -->
+    <fieldset class="space-y-3 bg-slate-900/60 p-4 sm:p-5 rounded-xl border border-slate-800/80">
+      <legend class="text-sm sm:text-base font-bold text-slate-200 mb-2">
+        3. Â¿QuÃ© diferencia existe entre un Workflow de Error y el Logging en n8n?
+      </legend>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q3" value="a" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">No hay diferencia, ambos son tÃ©rminos sinÃ³nimos para el historial.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-slate-800/60 hover:bg-slate-800 border border-slate-700/50 cursor-pointer transition-colors">
+          <input type="radio" name="q3" value="b" class="mt-0.5 text-n8n focus:ring-n8n" />
+          <span class="text-slate-300">El Workflow de Error ejecuta acciones de contingencia automÃ¡ticas ante un fallo, mientras que el Logging registra la bitÃ¡cora histÃ³rica de lo sucedido.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-800">
+      <button
+        type="submit"
+        class="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 transition-all cursor-pointer"
+      >
+        Validar Respuestas TeÃ³ricas
+      </button>
+
+      <div id="quizFeedback" class="text-xs sm:text-sm font-semibold"></div>
+    </div>
+  </form>
+</div>
+
+<script>
+  const form = document.getElementById('quizForm') as HTMLFormElement | null;
+  const feedback = document.getElementById('quizFeedback');
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!feedback) return;
+
+    const data = new FormData(form);
+    const q1 = data.get('q1');
+    const q2 = data.get('q2');
+    const q3 = data.get('q3');
+
+    if (!q1 || !q2 || !q3) {
+      feedback.textContent = 'âš ï¸ Por favor responde todas las preguntas antes de validar.';
+      feedback.className = 'text-xs sm:text-sm font-semibold text-amber-400';
+      return;
+    }
+
+    const isCorrect = q1 === 'b' && q2 === 'a' && q3 === 'b';
+
+    if (isCorrect) {
+      feedback.textContent = 'ðŸŽ‰ Â¡Excelente! Todas las respuestas teÃ³ricas son correctas.';
+      feedback.className = 'text-xs sm:text-sm font-semibold text-emerald-400';
+    } else {
+      feedback.textContent = 'âŒ Hay respuestas incorrectas. Revisa la teorÃ­a del mÃ³dulo e intÃ©ntalo de nuevo.';
+      feedback.className = 'text-xs sm:text-sm font-semibold text-rose-400';
+    }
+  });
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\content\lessons\ejemplo-leccion.md ===
+---
+id: "leccion-ejemplo"
+moduleId: "modulo-1"
+order: 1
+title: "LecciÃ³n Modelo (Plantilla de Arquitectura Multiclase)"
+description: "Ejemplo de estructura para mÃ³dulos con mÃºltiples clases."
+duration: "10 min"
+---
+
+Esta es una lecciÃ³n de plantilla que demuestra cÃ³mo se estructuran las clases individuales cuando un mÃ³dulo tiene `hasLessons: true`.
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\content\modules\modulo-1.mdx ===
+---
+id: "modulo-1"
+moduleNumber: 1
+title: "MÃ³dulo I: Fundamentos de OVA, LMS y AutomatizaciÃ³n con n8n"
+shortTitle: "MÃ³dulo I: Fundamentos"
+description: "Conceptos clave de LMS, OVA, comparativas de plataformas y la lÃ³gica central de Triggers, Webhooks, IF, Action Nodes y Code Node."
+duration: "45 min"
+badgeText: "Pendiente"
+interactiveType: "sequence-game"
+hasLessons: false
+---
+
+import VideoPlaceholder from '@/components/common/VideoPlaceholder.astro';
+import SequenceGame from '@/components/interactive/SequenceGame.astro';
+
+<VideoPlaceholder
+  title="Video 1: IntroducciÃ³n a LMS y Objetos Virtuales de Aprendizaje (OVA)"
+  subtitle="Fundamentos conceptuales y arquitectura de formaciÃ³n"
+  videoUrl="https://youtu.be/l6_iCzYmcwY"
+/>
+
+## Â¿QuÃ© es un LMS?
+
+Un **LMS** (*Learning Management System* o Sistema de GestiÃ³n del Aprendizaje) es una plataforma digital diseÃ±ada para administrar, distribuir y gestionar contenidos educativos. En ella se alojan cursos, materiales de estudio, actividades, evaluaciones y recursos virtuales destinados al proceso de aprendizaje de los usuarios.
+
+## Â¿QuÃ© es un OVA?
+
+Un **OVA** (*Objeto Virtual de Aprendizaje*) es un recurso digital diseÃ±ado con fines educativos especÃ­ficos para facilitar el aprendizaje de un tema concreto. Los OVA pueden incluir contenidos interactivos, videos explicativos, simulaciones de flujo, evaluaciones dinÃ¡micas, animaciones e infografÃ­as que potencian la comprensiÃ³n y retenciÃ³n del estudiante.
+
+> **RelaciÃ³n entre LMS y OVA:**
+> Los OVA son los recursos educativos interactivos que se alojan y distribuyen a travÃ©s de un LMS, permitiendo a los estudiantes interactuar de manera guiada y autÃ³noma con el conocimiento dentro de una plataforma estructurada.
+
+---
+
+<VideoPlaceholder
+  title="Video 2: Â¿Por quÃ© elegir n8n frente a Zapier o Make?"
+  subtitle="Comparativa tÃ©cnica, soberanÃ­a de datos y costos de escala"
+/>
+
+## Â¿Por quÃ© elegir n8n?
+
+La elecciÃ³n de **n8n** en entornos profesionales y de investigaciÃ³n se fundamenta en cuatro pilares crÃ­ticos:
+
+1. **SoberanÃ­a y control total de los datos:** A diferencia de soluciones cerradas en la nube pÃºblica, n8n garantiza que los flujos de trabajo cumplan estrictamente con normativas de privacidad y seguridad institucional, ya que los datos nunca tienen que transitar por servidores de terceros si no se desea.
+2. **Capacidad Self-Hosted (Autoalojamiento):** Permite el despliegue en infraestructura propia mediante contenedores Docker o servidores locales, reduciendo drÃ¡sticamente dependencias externas.
+3. **Eficiencia econÃ³mica en escala:** Mientras que herramientas como Zapier o Make cobran exponencialmente por cada tarea ejecutada, n8n ofrece un esquema de licenciamiento y uso comunitario altamente rentable para miles o millones de ejecuciones mensuales.
+4. **Extensibilidad sin lÃ­mites (Open Source):** Su cÃ³digo fuente abierto permite crear nodos personalizados, conectar bases de datos propietarias y usar cÃ³digo JavaScript/TypeScript puro cuando la lÃ³gica nativa lo demande.
+
+---
+
+## Tema 1: El interruptor y el cartero (Triggers y Webhooks)
+
+### Â¿QuÃ© es un Trigger?
+
+Un **Trigger** (o Disparador) es el punto de inicio absoluto de una automatizaciÃ³n. Es el evento que le indica al flujo: *"Es momento de comenzar"*.
+
+Imagina el interruptor de la luz de tu habitaciÃ³n: mientras nadie lo active, nada sucede; en el instante en que alguien lo pulsa, el circuito se cierra y la bombilla se enciende.
+
+- **En la vida cotidiana:** La alarma del mÃ³vil sonando a las 6:00 AM o el semÃ¡foro cambiando a verde.
+- **En n8n:** Un cronÃ³metro (*Schedule Trigger* a una hora fija), un archivo nuevo subido a Google Drive o un mensaje entrante en Telegram.
+
+### Â¿QuÃ© es un Webhook?
+
+Un **Webhook** tambiÃ©n inicia un flujo, pero no funciona preguntando periÃ³dicamente si hay novedades (*polling*), sino que **escucha pasivamente** hasta que un sistema externo le entrega un paquete de datos inmediato.
+
+- **La analogÃ­a del cartero:** En lugar de salir cada 2 minutos a la calle a ver si el paquete llegÃ³, te sientas en la sala. Cuando el cartero toca el timbre y te entrega la carta en la mano, ese aviso instantÃ¡neo es exactamente un Webhook.
+- **En n8n:** Un formulario web enviado por un cliente, una pasarela de pagos notificando una compra aprobada o una alerta enviada por un sensor IoT.
+
+<VideoPlaceholder
+  title="Video 3: Triggers y Webhooks en acciÃ³n"
+  subtitle="CÃ³mo los disparadores controlan el inicio de cualquier flujo de trabajo"
+  videoUrl="https://youtu.be/pMT5i8zPdb8"
+/>
+
+---
+
+## Nodo IF (La bifurcaciÃ³n en el camino)
+
+Las computadoras no razonan con ambigÃ¼edades; evalÃºan condiciones booleanas: **Verdadero (True)** o **Falso (False)**. El nodo **IF** es la bifurcaciÃ³n obligatoria cuando tu proceso depende de una regla de negocio.
+
+- **La experiencia cotidiana:** Â¿EstÃ¡ lloviendo antes de salir?
+  - **Rama True:** Tomas el paraguas y sales con impermeable.
+  - **Rama False:** Tomas las gafas de sol y sales ligero de equipaje.
+- **En n8n:** Â¿La factura supera los $1,500 USD? Â¿El correo contiene la palabra *"Urgente"*? Â¿El usuario ya existe en la base de datos? Dependiendo del resultado, el flujo toma caminos operativos independientes.
+
+---
+
+## Action Nodes (Las manos que ejecutan)
+
+Los **Action Nodes** son los brazos ejecutores de la automatizaciÃ³n. Mientras el Trigger inicia el viaje y el IF toma decisiones lÃ³gicas, los Action Nodes realizan las tareas operativas concretas:
+
+- Enviar un correo electrÃ³nico con un archivo adjunto.
+- Insertar una fila en Google Sheets o PostgreSQL.
+- Emitir una notificaciÃ³n push o mensaje en Slack/WhatsApp.
+- Generar un archivo PDF o actualizar el CRM institucional.
+
+<VideoPlaceholder
+  title="Video 4: Action Nodes â€” Ejecutando tareas reales con n8n"
+  subtitle="Nodos de acciÃ³n: conecta servicios y automatiza operaciones concretas"
+  videoUrl="https://youtu.be/wrAnRGlHm7s"
+/>
+
+---
+
+## Nodo Code (La receta personalizada)
+
+Aunque n8n cuenta con cientos de nodos prediseÃ±ados, ciertas operaciones demandan transformaciones complejas de datos, operaciones matemÃ¡ticas o formateos especÃ­ficos. Para ello existe el **Nodo Code**, que permite ejecutar cÃ³digo **JavaScript o Python** directamente en memoria.
+
+Si recibes nombres desordenados como `juan perez`, `MARIA GOMEZ` o `cArLoS rOjAs`, un Nodo Code de apenas 3 lÃ­neas normaliza los registros a `Juan Perez`, `Maria Gomez` y `Carlos Rojas` antes de guardarlos.
+
+<VideoPlaceholder
+  title="Video 5: El Nodo Code â€” JavaScript y Python dentro de tus flujos"
+  subtitle="Escribe lÃ³gica personalizada directamente en tus automatizaciones con n8n"
+  videoUrl="https://youtu.be/4PiRLX-SS6o"
+/>
+
+---
+
+## Resumen Conceptual Comparativo
+
+| Concepto | FunciÃ³n TÃ©cnica | AnalogÃ­a Cotidiana |
+| :--- | :--- | :--- |
+| **Trigger** | Inicia la secuencia por tiempo o sondeo | La alarma programada del celular |
+| **Webhook** | Recibe datos enviados instantÃ¡neamente | El timbre cuando llega un paquete |
+| **IF** | EvalÃºa una condiciÃ³n booleana (True / False) | Â¿Llevar sombrilla si estÃ¡ lloviendo? |
+| **Rama True** | Ejecuta acciones si la condiciÃ³n se cumple | Abrir el paraguas |
+| **Rama False** | Ejecuta acciones si la condiciÃ³n no se cumple | Ponerse las gafas de sol |
+| **Action Node** | Realiza una operaciÃ³n concreta | Escribir un correo, guardar un archivo |
+| **Nodo Code** | Ejecuta scripts personalizados (JS/Python) | La receta secreta de cocina a medida |
+
+> **Idea Clave:**
+> Toda automatizaciÃ³n sigue una regla natural:
+> `Evento (Trigger/Webhook) âž” CondiciÃ³n (IF) âž” AcciÃ³n (Action Node) âž” TransformaciÃ³n Especial (Code)`.
+
+---
+
+export const level1Blocks = [
+  { id: 'A', text: '[Camino SÃ] Preparar un cafÃ© doble.' },
+  { id: 'B', text: '[CondiciÃ³n] Â¿Tengo mucho sueÃ±o todavÃ­a?' },
+  { id: 'C', text: '[AcciÃ³n Final] BaÃ±arse y salir al trabajo.' },
+  { id: 'D', text: '[Disparador] Suena la alarma a las 6:00 AM.' },
+  { id: 'E', text: '[Camino NO] Hacer 15 min de ejercicio.' },
+];
+
+export const level2Blocks = [
+  { id: 'A', text: '[Disparador] Llegas a casa con mucha hambre a las 7:00 PM.' },
+  { id: 'B', text: '[AcciÃ³n Final] Comer, lavar los platos y descansar.' },
+  { id: 'C', text: '[Camino SÃ] Sacar ingredientes y cocinar.' },
+  { id: 'D', text: '[CondiciÃ³n] Â¿Hay comida en la nevera?' },
+  { id: 'E', text: '[Camino NO] Pedir una pizza a domicilio.' },
+];
+
+export const level3Blocks = [
+  { id: 'A', text: 'Usar ciclo de ropa oscura y agua frÃ­a.' },
+  { id: 'B', text: 'Sacar la ropa y tenderla para secar.' },
+  { id: 'C', text: 'La cesta de ropa sucia estÃ¡ llena.' },
+  { id: 'D', text: 'Usar ciclo de blancos y un poco de cloro.' },
+  { id: 'E', text: 'Revisar: Â¿Es una carga de ropa blanca?' },
+];
+
+export const m1Levels = [
+  {
+    id: 1,
+    name: 'Reto 1: La MaÃ±ana',
+    scenario: 'Ordena los pasos para estructurar la rutina matutina de inicio de jornada.',
+    blocks: level1Blocks,
+    correctOrder: ['D', 'B', 'A', 'E', 'C'],
+  },
+  {
+    id: 2,
+    name: 'Reto 2: La Cena',
+    scenario: 'Llegas tarde a casa y debes tomar una decisiÃ³n con base en los insumos disponibles.',
+    blocks: level2Blocks,
+    correctOrder: ['A', 'D', 'C', 'E', 'B'],
+  },
+  {
+    id: 3,
+    name: 'Reto 3: La LavanderÃ­a',
+    scenario: 'Clasifica el proceso de lavado segÃºn el tipo de prenda para no daÃ±ar los tejidos.',
+    blocks: level3Blocks,
+    correctOrder: ['C', 'E', 'D', 'A', 'B'],
+  },
+];
+
+<SequenceGame
+  moduleId="modulo-1"
+  title="EvaluaciÃ³n PrÃ¡ctica: Pensamiento LÃ³gico"
+  subtitle="Pon a prueba tu comprensiÃ³n de la estructura Disparador âž” CondiciÃ³n âž” Bifurcaciones âž” AcciÃ³n"
+  levels={m1Levels}
+/>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\content\modules\modulo-2.mdx ===
+---
+id: "modulo-2"
+moduleNumber: 2
+title: "MÃ³dulo II: Flujos Avanzados, ManipulaciÃ³n de JSON y ConexiÃ³n con APIs"
+shortTitle: "MÃ³dulo II: AutomatizaciÃ³n"
+description: "Estructuras de datos en JSON, peticiones HTTP (GET y POST), desempaque con Split Out, bifurcaciÃ³n mÃºltiple con Switch, unificaciÃ³n con Merge y bucles iterativos."
+duration: "60 min"
+badgeText: "Pendiente"
+interactiveType: "sequence-game"
+hasLessons: false
+---
+
+import VideoPlaceholder from '@/components/common/VideoPlaceholder.astro';
+import SequenceGame from '@/components/interactive/SequenceGame.astro';
+
+<VideoPlaceholder
+  title="Video 1: Registro en n8n Cloud y AnatomÃ­a del Primer Flujo"
+  subtitle="Interfaz del lienzo, configuraciÃ³n de credenciales y navegaciÃ³n"
+/>
+
+## Fundamentos del Intercambio de Datos en la Web
+
+### Â¿QuÃ© es JSON?
+
+**JSON** (*JavaScript Object Notation*) es el formato estÃ¡ndar universal que utilizan las aplicaciones para comunicarse entre sÃ­ a travÃ©s de internet. Es liviano, fÃ¡cil de interpretar tanto por humanos como por computadoras, y organiza los datos en pares de **clave** y **valor**.
+
+```json
+{
+  "id": 1042,
+  "cliente": "Laura SÃ¡nchez",
+  "monto": 1750.50,
+  "es_vip": true,
+  "productos": ["Licencia n8n", "ConsultorÃ­a IA"]
+}
+```
+
+En n8n, absolutamente toda la informaciÃ³n que fluye entre un nodo y otro viaja empacada en estructuras JSON. Cada nodo entrega un arreglo de objetos JSON en su salida para que el siguiente nodo los consuma.
+
+---
+
+### Â¿QuÃ© es una API?
+
+Una **API** (*Application Programming Interface*) es el puente de comunicaciÃ³n entre dos sistemas independientes. 
+
+> **La analogÃ­a del restaurante:**
+> TÃº eres el cliente sentado en la mesa (tu flujo de n8n) y la cocina es el servidor donde estÃ¡n los datos (Google, Telegram, Shopify). TÃº no puedes entrar directamente a la cocina a preparar los platos; necesitas al **mesero**, quien toma tu orden, va a la cocina, trae los alimentos y te los sirve organizados en la mesa. La API es exactamente ese mesero.
+
+#### MÃ©todos Principales: GET vs POST
+
+1. **MÃ©todo GET (Pedir informaciÃ³n al mesero):**
+   EnvÃ­as una solicitud para consultar datos sin modificar nada en el servidor remoto.
+   ```http
+   GET https://dummyjson.com/carts
+   ```
+   *Respuesta devuelta por la API:* Un objeto JSON con la lista de carritos y facturas.
+
+2. **MÃ©todo POST (Entregar datos al mesero para que haga algo):**
+   EnvÃ­as un paquete de informaciÃ³n (*payload*) para crear o modificar un recurso en el servidor de destino.
+   ```http
+   POST https://api.telegram.org/bot<TOKEN>/sendMessage
+   Content-Type: application/json
+
+   {
+     "chat_id": "987654321",
+     "text": "Â¡Alerta! Se ha registrado una compra VIP superior a $1,500 USD."
+   }
+   ```
+
+---
+
+<VideoPlaceholder
+  title="Video 2: Nodos Avanzados de Control de Datos"
+  subtitle="Switch, Split Out, Merge y Loop Over Items en profundidad"
+/>
+
+## Nodos Avanzados de TransformaciÃ³n en n8n
+
+### 1. Nodo Switch (El Clasificador de Correspondencia)
+Cuando las decisiones tienen mÃ¡s de dos salidas posibles (mÃ¡s allÃ¡ del simple SÃ­/No del IF), el nodo **Switch** permite definir mÃºltiples compuertas de enrutamiento basadas en reglas de comparaciÃ³n (nÃºmeros, cadenas, expresiones regulares).
+
+### 2. Nodo Split Out (Desempacar la Maleta)
+A menudo, una API entrega una lista entera de elementos agrupada dentro de un Ãºnico campo (*Array*). Si queremos que n8n procese cada elemento como un registro independiente, el nodo **Split Out** (*Item Lists*) "abre la maleta" y convierte ese bloque en filas individuales.
+
+### 3. Nodo Merge (El Punto de Encuentro)
+Cuando un flujo se bifurca en varios caminos o cuando necesitamos combinar datos provenientes de dos fuentes distintas (por ejemplo, clientes de un CRM y facturas de un ERP), el nodo **Merge** actÃºa como la glorieta que vuelve a unificar los datos en una sola autopista de informaciÃ³n.
+
+### 4. Nodo HTTP Request (El TelÃ©fono Universal)
+Cuando una plataforma no cuenta con un nodo nativo preconstruido en n8n, el **HTTP Request** permite conectarse a cualquier servicio del planeta que cuente con una API REST o GraphQL.
+
+### 5. Nodo Loop Over Items (La Cadena de ProducciÃ³n)
+Permite procesar colecciones de datos elemento por elemento en lotes controlados, evitando saturar APIs externas y gestionando lÃ­mites de tasa (*rate limits*).
+
+---
+
+<VideoPlaceholder
+  title="Video 3: ConstrucciÃ³n Paso a Paso del Flujo Avanzado"
+  subtitle="IntegraciÃ³n real: Schedule âž” HTTP Request âž” Split Out âž” Switch âž” Merge âž” Loop"
+/>
+
+## ConfiguraciÃ³n Guiada del Flujo Avanzado
+
+```text
+[Schedule Trigger] âž” [HTTP Request] âž” [Split Out (carts)] âž” [Switch]
+                                                               â”œâ”€â”€> [Ruta < 1500]  â”€â”€â”
+                                                               â””â”€â”€> [Ruta >= 1500] â”€â”€â”´â”€> [Merge] âž” [Loop Over Items]
+```
+
+### Paso 1: El Temporizador (Schedule Trigger)
+- **Intervalo:** Diario (*Daily*).
+- **Hora de EjecuciÃ³n:** `7:00 AM`.
+
+### Paso 2: La ExtracciÃ³n (HTTP Request)
+- **MÃ©todo:** `GET`.
+- **URL:** `https://dummyjson.com/carts`.
+
+### Paso 3: Desempacar Facturas (Split Out)
+- **Campo a desempacar:** `carts`.
+- *Resultado:* Convierte 1 paquete masivo en 30 Ã­tems individuales procesables.
+
+### Paso 4: ClasificaciÃ³n por Monto (Switch)
+- **Tipo de Dato:** `Number`.
+- **Valor a evaluar:** `{{ $json.total }}`.
+- **Ruta 1:** Menor que `1500` (Compras regulares).
+- **Ruta 2:** Mayor o igual que `1500` (Compras VIP de alto valor).
+
+### Paso 5: UnificaciÃ³n (Merge)
+- **Modo:** `Append` (Acumular y preservar todos los registros).
+- Conectar ambas salidas del Switch a las entradas del Merge.
+
+### Paso 6: Procesamiento en Bucle (Loop Over Items)
+- Conectar la salida VIP para despachar avisos individuales y cerrar el ciclo conectando la acciÃ³n de regreso al puerto de bucle.
+
+---
+
+export const level1Blocks = [
+  { id: 'A', text: '[Disparador] Schedule Trigger programado diariamente a las 7:00 AM.' },
+  { id: 'B', text: '[PeticiÃ³n HTTP] HTTP Request (GET) a la API para consultar las ventas.' },
+  { id: 'C', text: '[TransformaciÃ³n] Split Out sobre el campo "carts" para separar las 30 Ã³rdenes.' },
+  { id: 'D', text: '[ClasificaciÃ³n] Switch evaluando si el total de la compra es >= $1500 USD.' },
+  { id: 'E', text: '[ConsolidaciÃ³n] Merge en modo Append para unificar el reporte general.' },
+];
+
+export const level2Blocks = [
+  { id: 'A', text: 'Recibir lote con las Ã³rdenes clasificadas como compras VIP.' },
+  { id: 'B', text: 'Iniciar nodo Loop Over Items con tamaÃ±o de lote de 1 en 1.' },
+  { id: 'C', text: 'Ejecutar acciÃ³n de envÃ­o de mensaje con el detalle de la compra.' },
+  { id: 'D', text: 'Conectar la salida de la acciÃ³n al puerto "Loop" del nodo repetidor.' },
+  { id: 'E', text: 'Salida "done": Ejecutar reporte final al vaciarse la lista de compras.' },
+];
+
+export const level3Blocks = [
+  { id: 'A', text: '[Webhook] RecepciÃ³n instantÃ¡nea del payload JSON con la orden de compra.' },
+  { id: 'B', text: '[IF Node] Verificar si el estado del pago es "approved".' },
+  { id: 'C', text: '[Ruta True] HTTP Request (POST) registrando la venta en la pasarela externa.' },
+  { id: 'D', text: '[Ruta False] Enviar alerta de transacciÃ³n rechazada al cliente.' },
+  { id: 'E', text: '[Respuesta Final] Responder HTTP 200 al Webhook emisor confirmando el flujo.' },
+];
+
+export const m2Levels = [
+  {
+    id: 1,
+    name: 'Reto 1: Flujo de ExtracciÃ³n y ClasificaciÃ³n n8n',
+    scenario: 'Ordena la secuencia real de nodos para extraer datos vÃ­a API, separar carritos y enrutar por presupuesto.',
+    blocks: level1Blocks,
+    correctOrder: ['A', 'B', 'C', 'D', 'E'],
+  },
+  {
+    id: 2,
+    name: 'Reto 2: Estructura del Bucle Iterativo (Loop)',
+    scenario: 'Arma el circuito cerrado para iterar de forma controlada sobre un arreglo de Ã³rdenes VIP.',
+    blocks: level2Blocks,
+    correctOrder: ['A', 'B', 'C', 'D', 'E'],
+  },
+  {
+    id: 3,
+    name: 'Reto 3: Arquitectura Webhook con ValidaciÃ³n',
+    scenario: 'Construye la secuencia de recepciÃ³n, confirmaciÃ³n y despacho ante un evento en tiempo real.',
+    blocks: level3Blocks,
+    correctOrder: ['A', 'B', 'C', 'D', 'E'],
+  },
+];
+
+<SequenceGame
+  moduleId="modulo-2"
+  title="EvaluaciÃ³n PrÃ¡ctica: Arquitectura y Datos en n8n"
+  subtitle="Pon a prueba la construcciÃ³n secuencial de flujos con APIs, Switch, Merge y Loops"
+  introText="Ordena los pasos tÃ©cnicos segÃºn la arquitectura aprendida: Disparador âž” Consulta HTTP âž” Desempaque âž” BifurcaciÃ³n âž” UnificaciÃ³n/Cierre."
+  levels={m2Levels}
+/>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\content\modules\modulo-3.mdx ===
+---
+id: "modulo-3"
+moduleNumber: 3
+title: "MÃ³dulo III: ImplementaciÃ³n PrÃ¡ctica, Inteligencia Artificial y GestiÃ³n de Fallos"
+shortTitle: "MÃ³dulo III: PrÃ¡ctica e IA"
+description: "IntegraciÃ³n con OpenAI (ChatGPT), Gmail, Google Sheets, resiliencia con polÃ­ticas de reintento, flujos de error, logging y simulador de espacio de trabajo."
+duration: "75 min"
+badgeText: "Pendiente"
+interactiveType: "quiz-simulator"
+hasLessons: false
+---
+
+import VideoPlaceholder from '@/components/common/VideoPlaceholder.astro';
+import TechnicalQuiz from '@/components/interactive/TechnicalQuiz.astro';
+import NodeSimulator from '@/components/interactive/NodeSimulator.astro';
+
+<VideoPlaceholder
+  title="Video 1: ConexiÃ³n con IA (OpenAI), Credenciales y Servicios de MensajerÃ­a"
+  subtitle="AutenticaciÃ³n con API Keys, configuraciÃ³n de modelos gpt-4o y prompts de servicio"
+/>
+
+## IntegraciÃ³n con Inteligencia Artificial
+
+Al incorporar Inteligencia Artificial en n8n, pasamos de simples flujos mecÃ¡nicos basados en reglas estÃ¡ticas a **sistemas autÃ³nomos con capacidad de razonamiento**:
+
+### OpenAI API (El Consultor Experto)
+- **La AnalogÃ­a:** Si n8n es la orquesta, OpenAI es el solista prodigio. No solo recibe instrucciones fijas; es capaz de leer un correo redactado con molestia por un cliente, identificar el motivo de fondo, interpretar el sentimiento y generar una respuesta empÃ¡tica y precisa en segundos.
+- **En n8n:** El nodo **OpenAI** permite enviar mensajes estructurados (`Message a Model`) especificando variables de contexto y recuperando la respuesta en formato JSON para reutilizarla en los siguientes nodos del flujo.
+
+### API Keys: La Credencial de AutenticaciÃ³n
+Para interactuar de forma segura con servicios como OpenAI, Gmail o Google Cloud, se utilizan **API Keys** y protocolos **OAuth2**:
+- ActÃºan como un pase de seguridad digital con permisos especÃ­ficos.
+- Garantizan que las peticiones estÃ©n debidamente auditadas y asociadas a la cuenta autorizada.
+
+---
+
+<VideoPlaceholder
+  title="Video 2: Resiliencia, Manejo de Errores y Registro de AuditorÃ­a"
+  subtitle="Reintentos automÃ¡ticos, workflows de contingencia y cajas negras (Logging)"
+/>
+
+## Arquitectura de Resiliencia: Â¿QuÃ© pasa cuando internet falla?
+
+Un flujo profesional se distingue no por cÃ³mo funciona cuando todo marcha bien, sino por su capacidad de recuperaciÃ³n ante fallos de red, caÃ­das de servicios externos o datos corruptos.
+
+### 1. Reintentos (Retry on Fail)
+Si una API externa sufre una intermitencia de milisegundos, el nodo no debe colapsar inmediatamente. En la configuraciÃ³n del nodo en n8n activamos:
+- **Max Tries:** 3 intentos.
+- **Wait Between Tries:** 5000 ms (5 segundos).
+
+### 2. Error Triggers y Flujos de Contingencia
+Cuando un error es irrecuperable (por ejemplo, saldo insuficiente en la API de IA), se activa un **Error Trigger**. Este dispara un flujo secundario de emergencia que notifica de inmediato al equipo de ingenierÃ­a y previene inconsistencias en la base de datos.
+
+### 3. Logging y AuditorÃ­a
+El registro histÃ³rico de ejecuciones en n8n funciona como la **caja negra de un aviÃ³n**. Si una ejecuciÃ³n se detuvo a las 3:00 AM, el registro de logs permite inspeccionar el JSON exacto de entrada y salida de cada nodo para diagnosticar el problema en minutos.
+
+---
+
+<VideoPlaceholder
+  title="Video 3: Caso PrÃ¡ctico - Asistente Virtual Inteligente con Google Sheets"
+  subtitle="ConstrucciÃ³n completa: Gmail Trigger âž” OpenAI âž” Gmail Send âž” Google Sheets"
+/>
+
+## Caso de Ã‰xito: El Asistente Virtual Inteligente
+
+```text
+[Gmail Trigger (Filtro: Soporte)] âž” [OpenAI Node (gpt-4o-mini)] âž” [Gmail Send (Respuesta)] âž” [Google Sheets (AuditorÃ­a)]
+```
+
+1. **DetecciÃ³n:** Un cliente envÃ­a un correo con dudas o incidencias al canal de soporte.
+2. **Razonamiento:** OpenAI analiza el correo y genera una soluciÃ³n respetuosa y profesional.
+3. **Despacho:** Gmail responde automÃ¡ticamente al remitente en menos de 5 segundos.
+4. **AuditorÃ­a Humana:** Google Sheets aÃ±ade una fila con la marca de tiempo, el usuario y el resumen de la respuesta para supervisiÃ³n del equipo de calidad.
+
+---
+
+## Taller de IntegraciÃ³n PrÃ¡ctica: Ventas VIP
+
+Imagina que debes diseÃ±ar un sistema empresarial para clasificar Ã³rdenes de compra:
+- Descargar facturas diarias desde un servicio REST.
+- Separar aquellas que superan los **$1,500 USD**.
+- Generar un mensaje de fidelizaciÃ³n hiperpersonalizado con OpenAI.
+- Registrar el movimiento en la hoja de auditorÃ­a de ventas.
+
+---
+
+<TechnicalQuiz moduleId="modulo-3" />
+
+---
+
+<NodeSimulator moduleId="modulo-3" />
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\layouts\BaseLayout.astro ===
+---
+import Sidebar from '@/components/common/Sidebar.astro';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'OVA n8n - Plataforma de Aprendizaje Interactiva',
+  description = 'Curso de AutomatizaciÃ³n con n8n, Objetos Virtuales de Aprendizaje y Semillero de InvestigaciÃ³n ETITC',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      /* Fuentes deportivas */
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+      /* Scanlines effect para profundidad */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0,0,0,0.03) 2px,
+          rgba(0,0,0,0.03) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+
+      /* Scrollbar deportiva */
+      ::-webkit-scrollbar { width: 4px; height: 4px; }
+      ::-webkit-scrollbar-track { background: #0a0c10; }
+      ::-webkit-scrollbar-thumb { background: #ff6d5a; border-radius: 2px; }
+      ::-webkit-scrollbar-thumb:hover { background: #e05543; }
+
+      /* SelecciÃ³n de texto */
+      ::selection { background: #ff6d5a; color: #fff; }
+    </style>
+  </head>
+  <body class="bg-[#080a0f] text-slate-100 min-h-screen flex font-sans antialiased">
+
+    <!-- BotÃ³n Flotante MÃ³vil -->
+    <button
+      id="mobileNavToggle"
+      type="button"
+      class="lg:hidden fixed top-4 left-4 z-30 w-11 h-11 rounded-xl bg-[#ff6d5a] hover:bg-[#e05543] text-white flex items-center justify-center shadow-xl shadow-[#ff6d5a]/40 active:scale-90 transition-all duration-200 border border-[#ff6d5a]/50"
+      aria-label="Abrir menÃº"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"/>
+      </svg>
+    </button>
+
+    <!-- Sidebar -->
+    <Sidebar />
+
+    <!-- Contenido principal â€” se ajusta segÃºn estado sidebar desktop (68px colapsado / 272px expandido) -->
+    <div
+      id="mainContent"
+      class="main-content-offset flex flex-col flex-grow min-h-screen transition-all duration-300 ease-in-out"
+      style="padding-left: 68px;"
+    >
+      <slot />
+    </div>
+
+    <script>
+      const mobileToggle = document.getElementById('mobileNavToggle');
+      mobileToggle?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('n8n:toggle-sidebar'));
+      });
+      // En mÃ³vil nunca aplicar offset
+      function checkMobile() {
+        const main = document.getElementById('mainContent');
+        if (!main) return;
+        if (window.innerWidth < 1024) main.style.paddingLeft = '0px';
+      }
+      checkMobile();
+      window.addEventListener('resize', checkMobile);
+    </script>
+  </body>
+</html>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\layouts\ModuleLayout.astro ===
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  id: string;
+  moduleNumber: number;
+  title: string;
+  description: string;
+  duration?: string;
+  prevModule?: { id: string; title: string } | null;
+  nextModule?: { id: string; title: string } | null;
+}
+
+const {
+  id,
+  moduleNumber,
+  title,
+  description,
+  duration = '45 min',
+  prevModule,
+  nextModule,
+} = Astro.props;
+---
+
+<BaseLayout title={`${title} | OVA n8n`} description={description}>
+  <!-- Guard inmediato -->
+  <script is:inline>
+    (function () {
+      try {
+        var hasProfile = Boolean(localStorage.getItem('n8n_user_profile'));
+        var hasEmail = Boolean(localStorage.getItem('n8n_user_email'));
+        if (!hasProfile || !hasEmail) window.location.replace('/?auth=required');
+      } catch (e) {
+        window.location.replace('/?auth=required');
+      }
+    })();
+  </script>
+
+  <article id="moduleProtectedArticle" class="hidden max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-14 flex-grow">
+
+    <!-- Breadcrumb + Badges -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+      <nav class="flex items-center gap-2 text-xs font-mono text-slate-600">
+        <a href="/" class="hover:text-[#ff6d5a] transition-colors">Inicio</a>
+        <span class="text-slate-700">/</span>
+        <span class="text-slate-400 font-semibold">MÃ³dulo {moduleNumber}</span>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        {duration && (
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-500 bg-[#111520] border border-[#ff6d5a]/10 px-3 py-1 rounded-full">
+            <svg class="w-3 h-3 text-[#ff6d5a]/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            {duration}
+          </span>
+        )}
+        <span
+          id="moduleHeaderBadge"
+          class="text-[11px] font-black px-3 py-1 rounded-full border transition-all duration-300"
+          data-module-id={id}
+          style="background: rgba(255,109,90,0.08); color: #ff9166; border-color: rgba(255,109,90,0.2);"
+        >
+          En Progreso
+        </span>
+      </div>
+    </div>
+
+    <!-- Header del MÃ³dulo con estilo deportivo -->
+    <header class="relative mb-10 pb-8 overflow-hidden">
+      {/* NÃºmero grande decorativo */}
+      <div class="absolute -top-4 -right-2 text-[120px] font-black text-[#ff6d5a]/5 leading-none select-none pointer-events-none font-mono">
+        {String(moduleNumber).padStart(2, '0')}
+      </div>
+
+      {/* LÃ­nea de acento */}
+      <div class="flex items-center gap-4 mb-4">
+        <div class="h-8 w-1 rounded-full bg-gradient-to-b from-[#ff6d5a] to-orange-600 shadow-sm shadow-[#ff6d5a]/50"></div>
+        <span class="text-[11px] font-black uppercase tracking-[0.3em] text-[#ff6d5a]/70 font-mono">MÃ³dulo {String(moduleNumber).padStart(2, '0')}</span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight mb-3 leading-tight">
+        {title}
+      </h1>
+      <p class="text-sm sm:text-base text-slate-500 leading-relaxed max-w-2xl font-mono">
+        {description}
+      </p>
+
+      {/* Barra decorativa inferior */}
+      <div class="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-[#ff6d5a]/50 via-[#ff6d5a]/20 to-transparent"></div>
+    </header>
+
+    <!-- Barra de progreso del mÃ³dulo -->
+    <div class="module-progress-panel mb-10 p-4 rounded-2xl border border-[#ff6d5a]/10 bg-[#0d0f15]" data-module-id={id}>
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-[#ff6d5a]/50 font-mono">Progreso del MÃ³dulo</span>
+        <span class="module-local-pct text-sm font-black text-[#ff6d5a] font-mono">0%</span>
+      </div>
+      <div class="relative h-2 bg-[#1a1f2e] rounded-full overflow-hidden border border-[#ff6d5a]/5">
+        <div class="module-local-fill h-full w-0 rounded-full transition-all duration-700" style="background: linear-gradient(90deg, #ff6d5a 0%, #ffb347 100%);"></div>
+      </div>
+      <div class="flex gap-4 mt-3">
+        <div class="flex items-center gap-1.5">
+          <div class="w-2 h-2 rounded-full bg-[#ff6d5a]/60"></div>
+          <span class="text-[10px] font-mono text-slate-600">Videos: <span class="module-videos-count text-[#ff6d5a]/80 font-black">0/0</span></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="w-2 h-2 rounded-full bg-emerald-500/60"></div>
+          <span class="text-[10px] font-mono text-slate-600">Ejercicio: <span class="module-exercise-status text-emerald-400/80 font-black">Pendiente</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido Prose -->
+    <div class="prose prose-invert prose-slate max-w-none
+      prose-headings:font-black prose-headings:tracking-tight prose-headings:text-white
+      prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:border-l-2 prose-h2:border-[#ff6d5a]/50 prose-h2:pl-4
+      prose-h3:text-base prose-h3:text-[#ff9166] prose-h3:mt-6 prose-h3:mb-3
+      prose-p:text-slate-400 prose-p:leading-relaxed prose-p:text-sm
+      prose-strong:text-white prose-strong:font-black
+      prose-a:text-[#ff6d5a] prose-a:no-underline hover:prose-a:text-orange-300
+      prose-code:text-[#ff9166] prose-code:bg-[#111520] prose-code:border prose-code:border-[#ff6d5a]/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono prose-code:font-bold
+      prose-blockquote:border-l-[#ff6d5a] prose-blockquote:bg-[#ff6d5a]/5 prose-blockquote:rounded-r-xl prose-blockquote:py-1 prose-blockquote:not-italic
+      prose-ul:text-slate-400 prose-li:marker:text-[#ff6d5a]
+      prose-hr:border-[#ff6d5a]/10
+      prose-table:text-sm prose-th:text-[#ff6d5a]/80 prose-th:font-black prose-th:tracking-wider
+      prose-thead:border-[#ff6d5a]/20 prose-tr:border-slate-800/80
+    ">
+      <slot />
+    </div>
+
+    <!-- NavegaciÃ³n Anterior / Siguiente estilo deportivo -->
+    <nav class="mt-16 pt-8 border-t border-[#ff6d5a]/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      {prevModule ? (
+        <a
+          href={`/modulos/${prevModule.id}`}
+          class="group flex items-center gap-4 p-4 rounded-2xl border border-white/5 bg-[#0d0f15] hover:border-[#ff6d5a]/30 hover:bg-[#ff6d5a]/5 transition-all duration-200"
+        >
+          <div class="w-10 h-10 rounded-xl bg-white/5 group-hover:bg-[#ff6d5a]/20 flex items-center justify-center text-slate-500 group-hover:text-[#ff6d5a] transition-all">
+            â†
+          </div>
+          <div>
+            <span class="block text-[10px] uppercase tracking-[0.2em] text-slate-600 font-black font-mono">Anterior</span>
+            <span class="text-sm font-bold text-slate-300 group-hover:text-white transition-colors">{prevModule.title}</span>
+          </div>
+        </a>
+      ) : <div />}
+
+      {nextModule ? (
+        <a
+          href={`/modulos/${nextModule.id}`}
+          class="group flex items-center justify-between gap-4 p-4 rounded-2xl border border-white/5 bg-[#0d0f15] hover:border-[#ff6d5a]/30 hover:bg-[#ff6d5a]/5 transition-all duration-200 ml-auto"
+        >
+          <div>
+            <span class="block text-[10px] uppercase tracking-[0.2em] text-slate-600 font-black font-mono text-right">Siguiente</span>
+            <span class="text-sm font-bold text-slate-300 group-hover:text-white transition-colors">{nextModule.title}</span>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/20 group-hover:bg-[#ff6d5a] flex items-center justify-center text-[#ff6d5a] group-hover:text-white transition-all">
+            â†’
+          </div>
+        </a>
+      ) : (
+        <a
+          href="/"
+          class="group flex items-center justify-between gap-4 p-4 rounded-2xl border border-emerald-800/30 bg-emerald-950/20 hover:bg-emerald-950/40 transition-all duration-200 ml-auto"
+        >
+          <div>
+            <span class="block text-[10px] uppercase tracking-[0.2em] text-emerald-500/70 font-black font-mono text-right">Fin del Curso</span>
+            <span class="text-sm font-bold text-emerald-300">Volver al Inicio ðŸ</span>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">âœ“</div>
+        </a>
+      )}
+    </nav>
+  </article>
+</BaseLayout>
+
+<script>
+  import { getProgress, isLoggedIn, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const protectedArticle = document.getElementById('moduleProtectedArticle');
+  const badge = document.getElementById('moduleHeaderBadge');
+  const moduleId = badge?.getAttribute('data-module-id') ?? '';
+
+  function enforceModuleAccess() {
+    if (!isLoggedIn()) { window.location.replace('/?auth=required'); return false; }
+    protectedArticle?.classList.remove('hidden');
+    return true;
+  }
+
+  function getModuleVideoCount(id: string): number {
+    const counts: Record<string, number> = { 'modulo-1': 5, 'modulo-2': 1, 'modulo-3': 1 };
+    return counts[id] ?? 1;
+  }
+
+  function updateModuleProgress() {
+    if (!enforceModuleAccess()) return;
+    const progress = getProgress();
+    const exerciseDone = Boolean(progress[moduleId]);
+
+    // Videos
+    const totalVideos = getModuleVideoCount(moduleId);
+    let watchedVideos = 0;
+    try {
+      const raw = localStorage.getItem(`${moduleId}_videos`);
+      const map = raw ? JSON.parse(raw) : {};
+      watchedVideos = Object.values(map).filter(Boolean).length;
+    } catch {}
+
+    // Badge header
+    if (badge) {
+      if (exerciseDone) {
+        badge.textContent = 'Completado âœ“';
+        badge.style.cssText = 'background:rgba(16,185,129,0.1);color:#34d399;border-color:rgba(16,185,129,0.3);';
+      } else {
+        badge.textContent = 'En Progreso';
+        badge.style.cssText = 'background:rgba(255,109,90,0.08);color:#ff9166;border-color:rgba(255,109,90,0.2);';
+      }
+    }
+
+    // Panel de progreso del mÃ³dulo
+    const panel = document.querySelector('.module-progress-panel');
+    if (!panel) return;
+    const fill = panel.querySelector('.module-local-fill') as HTMLElement | null;
+    const pctEl = panel.querySelector('.module-local-pct');
+    const videosEl = panel.querySelector('.module-videos-count');
+    const exEl = panel.querySelector('.module-exercise-status');
+
+    const videoRatio = totalVideos > 0 ? watchedVideos / totalVideos : 0;
+    const exRatio = exerciseDone ? 1 : 0;
+    const combined = Math.round(videoRatio * 60 + exRatio * 40);
+
+    if (fill) fill.style.width = `${combined}%`;
+    if (pctEl) pctEl.textContent = `${combined}%`;
+    if (videosEl) videosEl.textContent = `${watchedVideos}/${totalVideos}`;
+    if (exEl) {
+      exEl.textContent = exerciseDone ? 'Completado' : 'Pendiente';
+      (exEl as HTMLElement).style.color = exerciseDone ? '#34d399' : '#ff9166';
+    }
+  }
+
+  window.addEventListener(PROGRESS_EVENT, updateModuleProgress);
+  updateModuleProgress();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\pages\index.astro ===
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import VideoPlaceholder from '@/components/common/VideoPlaceholder.astro';
+import AuthForms from '@/components/common/AuthForms.astro';
+import { getCollection } from 'astro:content';
+
+// Obtener mÃ³dulos ordenados de las Content Collections
+const modules = await getCollection('modules');
+modules.sort((a, b) => a.data.moduleNumber - b.data.moduleNumber);
+---
+
+<BaseLayout
+  title="OVA n8n - Plataforma de Aprendizaje Interactiva | ETITC 2026"
+  description="Objetos Virtuales de Aprendizaje - Semillero de InvestigaciÃ³n en AutomatizaciÃ³n de Procesos con n8n"
+>
+  <div class="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-grow">
+    <!-- Header Principal del Curso -->
+    <header class="border-b-2 border-n8n pb-6 mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-n8n/10 text-n8n text-xs font-bold uppercase tracking-wider mb-3">
+        Objetos Virtuales de Aprendizaje (OVAS)
+      </div>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-100 tracking-tight mb-3">
+        AutomatizaciÃ³n de Procesos con n8n
+      </h1>
+      <p class="text-base sm:text-lg text-slate-400 max-w-3xl">
+        Virtual Aprende â€” Semillero de InvestigaciÃ³n en AutomatizaciÃ³n con n8n | ETITC 2026.
+        Aprende desde los conceptos fundamentales de LMS y OVA hasta integraciones de inteligencia artificial y resiliencia de sistemas.
+      </p>
+    </header>
+
+    <!-- SecciÃ³n Integrada: Inicio de SesiÃ³n y Registro (solo visible sin sesiÃ³n) -->
+    <section id="authSection" class="mb-10 scroll-mt-8">
+      <div
+        id="authRequiredBanner"
+        class="hidden mb-4 rounded-xl bg-amber-950/60 border border-amber-700/60 px-4 py-3 text-sm text-amber-200 flex items-center gap-2.5"
+        role="status"
+      >
+        <span>ðŸ”’</span>
+        <span>Debes iniciar sesiÃ³n o registrarte para acceder a los mÃ³dulos del curso.</span>
+      </div>
+
+      <div class="mb-4">
+        <h2 class="text-2xl font-black text-slate-100 tracking-tight">
+          Acceso a la Plataforma
+        </h2>
+        <p class="text-sm text-slate-400">
+          Inicia sesiÃ³n con tu cuenta o regÃ­strate para desbloquear los mÃ³dulos y guardar tu progreso.
+        </p>
+      </div>
+
+      <AuthForms mode="both" initialTab="login" />
+    </section>
+
+    <!-- Banner de SesiÃ³n Activa (solo visible con sesiÃ³n iniciada) -->
+    <section
+      id="welcomeSessionCard"
+      class="hidden mb-10 rounded-2xl bg-emerald-950/30 border border-emerald-700/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+    >
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0 text-lg">
+          âœ“
+        </div>
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            SesiÃ³n Activa
+          </span>
+          <h2 id="welcomeUserName" class="text-lg font-bold text-slate-100">
+            Bienvenido/a
+          </h2>
+          <p id="welcomeUserEmail" class="text-xs text-slate-400"></p>
+        </div>
+      </div>
+
+      <button
+        id="homeLogoutBtn"
+        type="button"
+        class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors self-start sm:self-center"
+      >
+        Cerrar SesiÃ³n
+      </button>
+    </section>
+
+    <!-- Video Introductorio General -->
+    <VideoPlaceholder
+      title="Video Introductorio General: Bienvenida al Curso y Ruta Formativa"
+      subtitle="Recorrido por la plataforma, metodologÃ­a y objetivos de aprendizaje"
+      videoUrl="https://youtu.be/wa_1jFGLUAI"
+    />
+
+    <!-- SecciÃ³n: Ruta de FormaciÃ³n -->
+    <section class="mt-12">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-2xl font-black text-slate-100 tracking-tight">
+            Ruta de FormaciÃ³n
+          </h2>
+          <p id="modulesSubtitle" class="text-sm text-slate-400">
+            Inicia sesiÃ³n o regÃ­strate arriba para habilitar el acceso a los mÃ³dulos.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {
+          modules.map((module) => (
+            <div class="rounded-2xl bg-brand-surface border border-slate-800 p-6 flex flex-col justify-between hover:border-slate-700 hover:shadow-xl hover:shadow-n8n/5 transition-all group">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-800 text-sm font-black text-n8n border border-slate-700/60 group-hover:scale-105 transition-transform">
+                    0{module.data.moduleNumber}
+                  </span>
+                  {module.data.duration && (
+                    <span class="text-[11px] font-medium text-slate-400 bg-slate-900 px-2.5 py-1 rounded-full border border-slate-800">
+                      â± {module.data.duration}
+                    </span>
+                  )}
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-100 group-hover:text-n8n transition-colors mb-2">
+                  {module.data.shortTitle}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-400 line-clamp-3 leading-relaxed mb-6">
+                  {module.data.description}
+                </p>
+              </div>
+
+              <div>
+                <a
+                  href={`/modulos/${module.data.id}`}
+                  data-module-card-link
+                  class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 text-xs sm:text-sm font-bold transition-all"
+                >
+                  <span class="module-btn-label">ðŸ”’ Inicia sesiÃ³n para acceder</span>
+                </a>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getUserProfile, isLoggedIn, logoutUser, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const authSection = document.getElementById('authSection');
+  const authRequiredBanner = document.getElementById('authRequiredBanner');
+  const welcomeCard = document.getElementById('welcomeSessionCard');
+  const welcomeUserName = document.getElementById('welcomeUserName');
+  const welcomeUserEmail = document.getElementById('welcomeUserEmail');
+  const homeLogoutBtn = document.getElementById('homeLogoutBtn');
+  const modulesSubtitle = document.getElementById('modulesSubtitle');
+  const moduleLinks = document.querySelectorAll<HTMLAnchorElement>('[data-module-card-link]');
+
+  function focusAuthSection() {
+    authSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const loginEmail = document.getElementById('loginEmail') as HTMLInputElement | null;
+    loginEmail?.focus({ preventScroll: true });
+  }
+
+  function syncHomeAuthState() {
+    const loggedIn = isLoggedIn();
+    const profile = getUserProfile();
+
+    authSection?.classList.toggle('hidden', loggedIn);
+    welcomeCard?.classList.toggle('hidden', !loggedIn);
+
+    if (loggedIn && profile) {
+      if (welcomeUserName) {
+        welcomeUserName.textContent = `Â¡Hola, ${profile.firstName} ${profile.lastName}!`;
+      }
+      if (welcomeUserEmail) {
+        welcomeUserEmail.textContent = profile.email;
+      }
+      if (modulesSubtitle) {
+        modulesSubtitle.textContent =
+          'Completa los mÃ³dulos secuencialmente para desbloquear tu dominio en automatizaciÃ³n.';
+      }
+    } else if (modulesSubtitle) {
+      modulesSubtitle.textContent =
+        'Inicia sesiÃ³n o regÃ­strate arriba para habilitar el acceso a los mÃ³dulos.';
+    }
+
+    moduleLinks.forEach((link) => {
+      const label = link.querySelector('.module-btn-label');
+      if (loggedIn) {
+        link.setAttribute('data-locked', 'false');
+        link.className =
+          'w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-n8n hover:bg-n8n-hover text-white text-xs sm:text-sm font-bold shadow-lg shadow-n8n/20 hover:scale-[1.02] active:scale-[0.98] transition-all';
+        if (label) label.textContent = 'Iniciar MÃ³dulo â†’';
+      } else {
+        link.setAttribute('data-locked', 'true');
+        link.className =
+          'w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition-all cursor-pointer';
+        if (label) label.textContent = 'ðŸ”’ Inicia sesiÃ³n para acceder';
+      }
+    });
+  }
+
+  moduleLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!isLoggedIn()) {
+        e.preventDefault();
+        authRequiredBanner?.classList.remove('hidden');
+        focusAuthSection();
+      }
+    });
+  });
+
+  homeLogoutBtn?.addEventListener('click', () => {
+    logoutUser();
+  });
+
+  // Mostrar aviso si el usuario fue redirigido desde un mÃ³dulo protegido
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('auth') === 'required' && !isLoggedIn()) {
+    authRequiredBanner?.classList.remove('hidden');
+    focusAuthSection();
+  }
+
+  window.addEventListener(PROGRESS_EVENT, syncHomeAuthState);
+  syncHomeAuthState();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\pages\registrarse.astro ===
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthForms from '@/components/common/AuthForms.astro';
+---
+
+<BaseLayout
+  title="Registrarse | OVA n8n - Plataforma de Aprendizaje Interactiva"
+  description="Crea tu perfil de estudiante con tu nombre, apellido, correo electrÃ³nico y contraseÃ±a para acceder al curso de n8n."
+>
+  <!-- RedirecciÃ³n inmediata si el usuario ya iniciÃ³ sesiÃ³n -->
+  <script is:inline>
+    (function () {
+      try {
+        var hasProfile = Boolean(localStorage.getItem('n8n_user_profile'));
+        var hasEmail = Boolean(localStorage.getItem('n8n_user_email'));
+        if (hasProfile && hasEmail) {
+          window.location.replace('/');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <div
+    id="registerPageContainer"
+    class="hidden max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-grow flex flex-col justify-center"
+  >
+    <!-- Encabezado -->
+    <header class="border-b-2 border-n8n pb-6 mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-n8n/10 text-n8n text-xs font-bold uppercase tracking-wider mb-3">
+        Cuenta de Estudiante
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black text-slate-100 tracking-tight mb-2">
+        Registrarse en el Curso
+      </h1>
+      <p class="text-sm sm:text-base text-slate-400">
+        Completa tus datos bÃ¡sicos para crear tu cuenta y desbloquear todos los mÃ³dulos de aprendizaje.
+      </p>
+    </header>
+
+    <AuthForms mode="register-only" redirectOnSuccess="/" />
+
+    <p class="text-center text-xs text-slate-400 mt-6">
+      Â¿Ya estÃ¡s registrado?
+      <a href="/#authSection" class="text-n8n hover:text-n8n-light font-semibold underline-offset-2 hover:underline">
+        Inicia sesiÃ³n desde la pÃ¡gina de inicio
+      </a>
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { isLoggedIn, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const container = document.getElementById('registerPageContainer');
+
+  function enforceGuestOnly() {
+    if (isLoggedIn()) {
+      window.location.replace('/');
+      return;
+    }
+    container?.classList.remove('hidden');
+  }
+
+  window.addEventListener(PROGRESS_EVENT, enforceGuestOnly);
+  enforceGuestOnly();
+</script>
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\scripts\progress.ts ===
+/**
+ * Servicio de almacenamiento y gestiÃ³n de progreso en LocalStorage.
+ * Centraliza la lectura y escritura para facilitar la migraciÃ³n futura a un sistema de Auth/Backend.
+ */
+
+export interface CourseProgress {
+  [moduleId: string]: boolean;
+}
+
+export interface UserProfile {
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
+interface StoredAccount extends UserProfile {
+  passwordHash: string;
+}
+
+export interface AuthResult {
+  ok: boolean;
+  error?: string;
+  user?: UserProfile;
+}
+
+const STORAGE_KEYS = {
+  EMAIL: 'n8n_user_email',
+  PROFILE: 'n8n_user_profile',
+  USERS: 'n8n_registered_users',
+  PROGRESS: 'n8n_progress',
+} as const;
+
+export const PROGRESS_EVENT = 'n8n:progress-updated';
+
+/**
+ * Obtiene el mapa de cuentas registradas desde localStorage.
+ */
+function getRegisteredUsers(): Record<string, StoredAccount> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.USERS);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, StoredAccount>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Calcula un hash SHA-256 de la contraseÃ±a (con respaldo determinista si crypto.subtle no estÃ¡ disponible).
+ */
+async function hashPassword(password: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const bytes = new TextEncoder().encode(password);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  let h = 2166136261;
+  for (let i = 0; i < password.length; i++) {
+    h ^= password.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv_${(h >>> 0).toString(16)}`;
+}
+
+/**
+ * Indica si existe una sesiÃ³n autenticada activa.
+ */
+export function isLoggedIn(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(getUserProfile() && getUserEmail());
+}
+
+/**
+ * Registra un nuevo usuario, guarda sus credenciales localmente e inicia sesiÃ³n.
+ */
+export async function registerUser(input: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}): Promise<AuthResult> {
+  if (typeof window === 'undefined') {
+    return { ok: false, error: 'OperaciÃ³n solo disponible en el navegador.' };
+  }
+
+  const firstName = input.firstName.trim();
+  const lastName = input.lastName.trim();
+  const email = input.email.trim();
+  const normalizedEmail = email.toLowerCase();
+  const password = input.password;
+
+  if (!firstName || !lastName) {
+    return { ok: false, error: 'Por favor ingresa tu nombre y apellido.' };
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Por favor ingresa un correo electrÃ³nico vÃ¡lido.' };
+  }
+  if (password.length < 6) {
+    return { ok: false, error: 'La contraseÃ±a debe tener al menos 6 caracteres.' };
+  }
+
+  const users = getRegisteredUsers();
+  if (users[normalizedEmail]) {
+    return {
+      ok: false,
+      error: 'Ya existe una cuenta registrada con este correo electrÃ³nico. Inicia sesiÃ³n.',
+    };
+  }
+
+  const passwordHash = await hashPassword(password);
+  const profile: UserProfile = { firstName, lastName, email };
+  users[normalizedEmail] = { ...profile, passwordHash };
+
+  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+  setUserProfile(profile);
+
+  return { ok: true, user: profile };
+}
+
+/**
+ * Verifica correo y contraseÃ±a contra las cuentas registradas e inicia sesiÃ³n.
+ */
+export async function loginUser(emailInput: string, password: string): Promise<AuthResult> {
+  if (typeof window === 'undefined') {
+    return { ok: false, error: 'OperaciÃ³n solo disponible en el navegador.' };
+  }
+
+  const email = emailInput.trim();
+  const normalizedEmail = email.toLowerCase();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, error: 'Ingresa un correo electrÃ³nico vÃ¡lido.' };
+  }
+  if (!password) {
+    return { ok: false, error: 'Ingresa tu contraseÃ±a.' };
+  }
+
+  const users = getRegisteredUsers();
+  const account = users[normalizedEmail];
+  if (!account) {
+    return {
+      ok: false,
+      error: 'No encontramos una cuenta con ese correo. RegÃ­strate primero.',
+    };
+  }
+
+  const passwordHash = await hashPassword(password);
+  if (account.passwordHash !== passwordHash) {
+    return { ok: false, error: 'ContraseÃ±a incorrecta. IntÃ©ntalo nuevamente.' };
+  }
+
+  const profile: UserProfile = {
+    firstName: account.firstName,
+    lastName: account.lastName,
+    email: account.email,
+  };
+  setUserProfile(profile);
+
+  return { ok: true, user: profile };
+}
+
+/**
+ * Cierra la sesiÃ³n activa conservando las cuentas registradas.
+ */
+export function logoutUser(): void {
+  clearUserEmail();
+}
+
+/**
+ * Obtiene el perfil completo del usuario registrado desde localStorage.
+ */
+export function getUserProfile(): UserProfile | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<UserProfile>;
+    if (parsed.firstName && parsed.lastName && parsed.email) {
+      return {
+        firstName: parsed.firstName,
+        lastName: parsed.lastName,
+        email: parsed.email,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Guarda el perfil de usuario registrado y actualiza el correo activo.
+ */
+export function setUserProfile(profile: UserProfile): void {
+  if (typeof window === 'undefined') return;
+  const cleanProfile: UserProfile = {
+    firstName: profile.firstName.trim(),
+    lastName: profile.lastName.trim(),
+    email: profile.email.trim(),
+  };
+  if (cleanProfile.firstName && cleanProfile.lastName && cleanProfile.email) {
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(cleanProfile));
+    localStorage.setItem(STORAGE_KEYS.EMAIL, cleanProfile.email);
+    notifyChange();
+  }
+}
+
+/**
+ * Obtiene el correo electrÃ³nico del usuario activo desde localStorage.
+ */
+export function getUserEmail(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(STORAGE_KEYS.EMAIL);
+}
+
+/**
+ * Guarda o actualiza el correo electrÃ³nico del usuario.
+ */
+export function setUserEmail(email: string): void {
+  if (typeof window === 'undefined') return;
+  const trimmed = email.trim();
+  if (trimmed) {
+    const currentProfile = getUserProfile();
+    if (currentProfile && currentProfile.email !== trimmed) {
+      localStorage.removeItem(STORAGE_KEYS.PROFILE);
+    }
+    localStorage.setItem(STORAGE_KEYS.EMAIL, trimmed);
+    notifyChange();
+  }
+}
+
+/**
+ * Borra el correo y el perfil de la sesiÃ³n local.
+ */
+export function clearUserEmail(): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(STORAGE_KEYS.EMAIL);
+  localStorage.removeItem(STORAGE_KEYS.PROFILE);
+  notifyChange();
+}
+
+/**
+ * Obtiene el objeto de progreso actual del usuario.
+ * Maneja compatibilidad con claves anteriores ('m1', 'm2', 'm3') y nuevas ('modulo-1', etc.).
+ */
+export function getProgress(): CourseProgress {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PROGRESS);
+    if (!raw) return { 'modulo-1': false, 'modulo-2': false, 'modulo-3': false };
+    const parsed = JSON.parse(raw);
+    
+    // Normalizar si viene con formato anterior { m1, m2, m3 }
+    const normalized: CourseProgress = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (key === 'm1') normalized['modulo-1'] = Boolean(value);
+      else if (key === 'm2') normalized['modulo-2'] = Boolean(value);
+      else if (key === 'm3') normalized['modulo-3'] = Boolean(value);
+      else normalized[key] = Boolean(value);
+    }
+    return normalized;
+  } catch {
+    return { 'modulo-1': false, 'modulo-2': false, 'modulo-3': false };
+  }
+}
+
+/**
+ * Verifica si un mÃ³dulo especÃ­fico estÃ¡ completado.
+ */
+export function isModuleCompleted(moduleId: string): boolean {
+  const progress = getProgress();
+  return Boolean(progress[moduleId]);
+}
+
+/**
+ * Marca un mÃ³dulo como completado o no completado.
+ */
+export function setModuleCompleted(moduleId: string, completed = true): void {
+  if (typeof window === 'undefined') return;
+  const current = getProgress();
+  current[moduleId] = completed;
+  
+  // Guardar tambiÃ©n con aliases antiguos para compatibilidad con cÃ³digo legado
+  if (moduleId === 'modulo-1') current['m1'] = completed;
+  if (moduleId === 'modulo-2') current['m2'] = completed;
+  if (moduleId === 'modulo-3') current['m3'] = completed;
+
+  localStorage.setItem(STORAGE_KEYS.PROGRESS, JSON.stringify(current));
+  notifyChange();
+}
+
+/**
+ * Calcula el conteo y porcentaje general de mÃ³dulos completados.
+ */
+export function calculateProgressStats(moduleIds: string[]): {
+  completedCount: number;
+  total: number;
+  percentage: number;
+} {
+  const current = getProgress();
+  let completedCount = 0;
+  for (const id of moduleIds) {
+    if (current[id]) completedCount++;
+  }
+  const total = moduleIds.length || 1;
+  const percentage = Math.round((completedCount / total) * 100);
+  return { completedCount, total, percentage };
+}
+
+/**
+ * Notifica a todos los componentes que el progreso o el usuario ha cambiado.
+ */
+function notifyChange(): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(PROGRESS_EVENT, {
+      detail: {
+        email: getUserEmail(),
+        progress: getProgress(),
+      },
+    })
+  );
+}
+
+
+=== C:\Users\yg_cr\OneDrive\Desktop\n8n\nueva interfaz\n8n-curso-main\src\styles\global.css ===
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: 255 109 90; /* #ff6d5a */
+    --color-surface: 30 41 59; /* #1e293b */
+    --color-bg: 15 23 42; /* #0f172a */
+  }
+
+  body {
+    @apply bg-brand-dark text-slate-100 font-sans antialiased min-h-screen selection:bg-n8n/30 selection:text-white;
+  }
+
+  /* Custom scrollbar for modern dark feel */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0b1120;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+

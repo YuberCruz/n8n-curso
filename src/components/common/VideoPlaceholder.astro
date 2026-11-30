@@ -1,0 +1,245 @@
+---
+interface Props {
+  title: string;
+  subtitle?: string;
+  videoUrl?: string;
+  videoIndex?: number;
+  moduleId?: string;
+}
+
+const {
+  title,
+  subtitle = 'Espacio Reservado para Video',
+  videoUrl,
+  videoIndex = 0,
+  moduleId,
+} = Astro.props;
+
+// Si no se pasa moduleId explícito, lo extrae de la ruta /modulos/modulo-X
+const pathMatch = Astro.url.pathname.match(/\/modulos\/([^/]+)/);
+const resolvedModuleId = moduleId ?? (pathMatch ? pathMatch[1] : 'intro');
+
+function extractYouTubeId(url?: string): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes('youtu.be')) {
+      return parsed.pathname.replace(/^\//, '').split('/')[0] || null;
+    }
+    if (parsed.hostname.includes('youtube.com')) {
+      if (parsed.pathname.startsWith('/embed/')) return parsed.pathname.split('/')[2] || null;
+      if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.split('/')[2] || null;
+      return parsed.searchParams.get('v');
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+const youtubeId = extractYouTubeId(videoUrl);
+const embedUrl = youtubeId
+  ? `https://www.youtube.com/embed/${youtubeId}?rel=0&enablejsapi=1`
+  : null;
+---
+
+{
+  embedUrl ? (
+    <section
+      class="video-block my-10 rounded-2xl overflow-hidden shadow-2xl shadow-black/60 border border-[#ff6d5a]/25 relative"
+      data-module-id={resolvedModuleId}
+      data-video-index={videoIndex}
+      data-video-id={youtubeId}
+      style="background: linear-gradient(135deg, #0d0f15 0%, #121726 100%);"
+    >
+      {/* Línea acento superior */}
+      <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#ff6d5a] to-transparent"></div>
+
+      {/* Header */}
+      <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="shrink-0 w-9 h-9 rounded-xl bg-[#ff6d5a]/15 border border-[#ff6d5a]/35 flex items-center justify-center text-[#ff6d5a]">
+            <svg class="w-4 h-4 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </div>
+          <div>
+            <h4 class="text-sm font-black text-white leading-tight">{title}</h4>
+            {subtitle && <p class="text-[11px] text-slate-400 font-mono mt-0.5">{subtitle}</p>}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span
+            class="video-watched-badge text-[10px] font-black px-2.5 py-1 rounded-full border transition-all duration-300 opacity-0"
+            style="background: rgba(16,185,129,0.12); color: #34d399; border-color: rgba(16,185,129,0.35);"
+          >
+            ✓ Visto
+          </span>
+          <a
+            href={videoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#ff6d5a] hover:text-white bg-[#ff6d5a]/10 hover:bg-[#ff6d5a] border border-[#ff6d5a]/30 hover:border-[#ff6d5a] px-3 py-1.5 rounded-lg transition-all duration-200"
+          >
+            YouTube ↗
+          </a>
+        </div>
+      </div>
+
+      {/* Player */}
+      <div class="relative w-full aspect-video bg-black">
+        <iframe
+          class="video-player absolute inset-0 w-full h-full border-0"
+          src={embedUrl}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allowfullscreen
+          loading="lazy"
+        ></iframe>
+      </div>
+
+      {/* Footer barra de telemetría del video */}
+      <div class="px-5 py-3 flex flex-wrap items-center gap-3 border-t border-white/10 bg-[#0a0c12]">
+        <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500">Telemetría</span>
+        <div class="flex-1 min-w-[120px] h-1.5 bg-[#1a1f2e] rounded-full overflow-hidden">
+          <div
+            class="video-watch-bar h-full w-0 rounded-full transition-all duration-300"
+            style="background: linear-gradient(90deg, #ff6d5a, #ffb347);"
+          ></div>
+        </div>
+        <span class="video-watch-pct text-[10px] font-mono font-bold text-[#ff6d5a]">0%</span>
+
+        <button
+          type="button"
+          class="mark-video-btn text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[#161c2e] hover:bg-[#ff6d5a] text-slate-300 hover:text-white border border-[#ff6d5a]/30 transition-colors cursor-pointer"
+        >
+          ✓ Confirmar visto
+        </button>
+      </div>
+    </section>
+  ) : (
+    <div class="my-10 rounded-2xl border border-dashed border-[#ff6d5a]/25 bg-[#0d0f15] p-10 text-center group hover:border-[#ff6d5a]/50 transition-all duration-300 relative overflow-hidden">
+      <div class="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/20 text-[#ff6d5a]">
+        <svg class="h-8 w-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </div>
+      <h4 class="relative text-sm font-black text-slate-300">{title}</h4>
+      <p class="relative mt-1.5 text-[11px] text-slate-500 font-mono tracking-wider">[{subtitle}]</p>
+    </div>
+  )
+}
+
+<script>
+  import { isVideoWatched, markVideoWatched, PROGRESS_EVENT } from '@/scripts/progress';
+
+  function initVideoBlocks() {
+    const blocks = document.querySelectorAll<HTMLElement>('.video-block');
+
+    blocks.forEach((block) => {
+      const moduleId = block.getAttribute('data-module-id') || 'intro';
+      const videoId = block.getAttribute('data-video-id');
+      const watchedBadge = block.querySelector<HTMLElement>('.video-watched-badge');
+      const watchBar = block.querySelector<HTMLElement>('.video-watch-bar');
+      const watchPct = block.querySelector('.video-watch-pct');
+      const markBtn = block.querySelector<HTMLButtonElement>('.mark-video-btn');
+      const iframe = block.querySelector<HTMLIFrameElement>('.video-player');
+
+      if (!videoId) return;
+
+      function refreshUI() {
+        const watched = isVideoWatched(moduleId, videoId!);
+        if (watched) {
+          if (watchedBadge) watchedBadge.style.opacity = '1';
+          if (watchBar) {
+            watchBar.style.width = '100%';
+            watchBar.style.background = 'linear-gradient(90deg, #10b981, #34d399)';
+          }
+          if (watchPct) watchPct.textContent = '100%';
+          if (markBtn) {
+            markBtn.textContent = '✓ Video completado';
+            markBtn.classList.add('border-emerald-500/40', 'text-emerald-400');
+          }
+        }
+      }
+
+      function completeVideo() {
+        markVideoWatched(moduleId, videoId!);
+        refreshUI();
+      }
+
+      refreshUI();
+      window.addEventListener(PROGRESS_EVENT, refreshUI);
+
+      // Botón manual de confirmación inmediata
+      markBtn?.addEventListener('click', completeVideo);
+
+      // Al abrir el enlace externo de YouTube
+      const ytLink = block.querySelector('a[target="_blank"]');
+      ytLink?.addEventListener('click', () => {
+        setTimeout(completeVideo, 600);
+      });
+
+      // Suscribirse a eventos de YouTube IFrame API (reproducción y fin del video)
+      if (iframe) {
+        let playSeconds = 0;
+        let playTimer: ReturnType<typeof setInterval> | null = null;
+
+        const startProgress = () => {
+          if (playTimer || isVideoWatched(moduleId, videoId)) return;
+          playTimer = setInterval(() => {
+            playSeconds++;
+            const pct = Math.min(100, Math.round((playSeconds / 20) * 100));
+            if (watchBar) watchBar.style.width = `${pct}%`;
+            if (watchPct) watchPct.textContent = `${pct}%`;
+            if (playSeconds >= 20) {
+              if (playTimer) clearInterval(playTimer);
+              completeVideo();
+            }
+          }, 1000);
+        };
+
+        const stopProgress = () => {
+          if (playTimer) {
+            clearInterval(playTimer);
+            playTimer = null;
+          }
+        };
+
+        iframe.addEventListener('load', () => {
+          iframe.contentWindow?.postMessage(
+            JSON.stringify({ event: 'listening', id: videoId }),
+            '*'
+          );
+        });
+
+        window.addEventListener('message', (event) => {
+          if (!event.origin.includes('youtube.com')) return;
+          if (iframe.contentWindow && event.source !== iframe.contentWindow) return;
+          try {
+            const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+            if (data?.event === 'onStateChange') {
+              if (data.info === 1) startProgress(); // Reproduciendo
+              if (data.info === 2 || data.info === -1) stopProgress(); // Pausado
+              if (data.info === 0) {
+                // Video terminado por completo
+                stopProgress();
+                completeVideo();
+              }
+            }
+          } catch {}
+        });
+
+        // Respaldo por interacción directa con el iframe
+        window.addEventListener('blur', () => {
+          if (document.activeElement === iframe) startProgress();
+        });
+        window.addEventListener('focus', stopProgress);
+      }
+    });
+  }
+
+  initVideoBlocks();
+</script>

@@ -1,0 +1,358 @@
+---
+interface Props {
+  mode?: 'both' | 'register-only';
+  initialTab?: 'login' | 'register';
+  redirectOnSuccess?: string;
+}
+
+const {
+  mode = 'both',
+  initialTab = mode === 'register-only' ? 'register' : 'login',
+  redirectOnSuccess = '',
+} = Astro.props;
+
+const showTabs = mode === 'both';
+const startWithRegister = mode === 'register-only' || initialTab === 'register';
+---
+
+<div
+  class="auth-forms-root rounded-2xl bg-brand-surface border border-slate-800 shadow-2xl p-6 sm:p-8"
+  data-auth-mode={mode}
+  data-redirect-on-success={redirectOnSuccess}
+>
+  {
+    showTabs && (
+      <div class="flex rounded-xl bg-slate-900/90 p-1 border border-slate-800 mb-6" role="tablist">
+        <button
+          type="button"
+          data-auth-tab="login"
+          role="tab"
+          aria-selected={!startWithRegister ? 'true' : 'false'}
+          class:list={[
+            'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all',
+            !startWithRegister
+              ? 'bg-n8n text-white shadow-lg shadow-n8n/20'
+              : 'text-slate-400 hover:text-slate-200',
+          ]}
+        >
+          Iniciar Sesión
+        </button>
+        <button
+          type="button"
+          data-auth-tab="register"
+          role="tab"
+          aria-selected={startWithRegister ? 'true' : 'false'}
+          class:list={[
+            'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all',
+            startWithRegister
+              ? 'bg-n8n text-white shadow-lg shadow-n8n/20'
+              : 'text-slate-400 hover:text-slate-200',
+          ]}
+        >
+          Registrarse
+        </button>
+      </div>
+    )
+  }
+
+  <!-- Alerta de error compartida -->
+  <div
+    data-auth-error
+    class="hidden mb-5 rounded-xl bg-rose-950/60 border border-rose-700/60 px-4 py-3 text-sm text-rose-200"
+    role="alert"
+  ></div>
+
+  <!-- Formulario: Iniciar Sesión -->
+  {
+    showTabs && (
+      <form
+        data-auth-form="login"
+        class:list={['space-y-4', startWithRegister ? 'hidden' : '']}
+        novalidate
+      >
+        <div>
+          <label for="loginEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Correo Electrónico
+          </label>
+          <input
+            type="email"
+            id="loginEmail"
+            name="email"
+            autocomplete="email"
+            placeholder="tu_correo@ejemplo.com"
+            required
+            class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+          />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Contraseña
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Ingresa tu contraseña"
+              required
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 pl-4 pr-12 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+            />
+            <button
+              type="button"
+              data-toggle-password="loginPassword"
+              class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors"
+              aria-label="Mostrar u ocultar contraseña"
+            >
+              <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <p class="text-xs text-slate-400">
+            ¿No tienes cuenta?
+            <a href="/registrarse" class="text-n8n hover:text-n8n-light font-semibold underline-offset-2 hover:underline">
+              Ir a Registrarse
+            </a>
+          </p>
+
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-n8n hover:bg-n8n-hover text-white text-sm font-bold shadow-lg shadow-n8n/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          >
+            Iniciar Sesión
+          </button>
+        </div>
+      </form>
+    )
+  }
+
+  <!-- Formulario: Registrarse -->
+  <form
+    data-auth-form="register"
+    class:list={['space-y-4', startWithRegister ? '' : 'hidden']}
+    novalidate
+  >
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="registerFirstName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Nombre
+        </label>
+        <input
+          type="text"
+          id="registerFirstName"
+          name="firstName"
+          autocomplete="given-name"
+          placeholder="Ej. Laura"
+          required
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+      </div>
+
+      <div>
+        <label for="registerLastName" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Apellido
+        </label>
+        <input
+          type="text"
+          id="registerLastName"
+          name="lastName"
+          autocomplete="family-name"
+          placeholder="Ej. Martínez"
+          required
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+      </div>
+    </div>
+
+    <div>
+      <label for="registerEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+        Correo Electrónico
+      </label>
+      <input
+        type="email"
+        id="registerEmail"
+        name="email"
+        autocomplete="email"
+        placeholder="tu_correo@ejemplo.com"
+        required
+        class="w-full rounded-xl bg-slate-900 border border-slate-700 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+      />
+    </div>
+
+    <div>
+      <label for="registerPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+        Contraseña
+      </label>
+      <div class="relative">
+        <input
+          type="password"
+          id="registerPassword"
+          name="password"
+          autocomplete="new-password"
+          placeholder="Mínimo 6 caracteres"
+          minlength="6"
+          required
+          class="w-full rounded-xl bg-slate-900 border border-slate-700 pl-4 pr-12 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-n8n focus:outline-none focus:ring-1 focus:ring-n8n transition-colors"
+        />
+        <button
+          type="button"
+          data-toggle-password="registerPassword"
+          class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-200 transition-colors"
+          aria-label="Mostrar u ocultar contraseña"
+        >
+          <svg class="w-4 h-4 eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <svg class="w-4 h-4 eye-closed hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-1.5">
+        Debe tener al menos 6 caracteres.
+      </p>
+    </div>
+
+    <div class="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-800">
+      {
+        mode === 'register-only' ? (
+          <a
+            href="/"
+            class="w-full sm:w-auto text-center px-4 py-2.5 text-sm font-medium text-slate-400 hover:text-slate-200 transition-colors"
+          >
+            ← Volver al inicio
+          </a>
+        ) : (
+          <p class="text-xs text-slate-400">
+            ¿Ya tienes cuenta?
+            <button
+              type="button"
+              data-switch-to-tab="login"
+              class="text-n8n hover:text-n8n-light font-semibold underline-offset-2 hover:underline"
+            >
+              Inicia sesión aquí
+            </button>
+          </p>
+        )
+      }
+
+      <button
+        type="submit"
+        class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-n8n hover:bg-n8n-hover text-white text-sm font-bold shadow-lg shadow-n8n/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+      >
+        Crear Cuenta
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { loginUser, registerUser } from '@/scripts/progress';
+
+  document.querySelectorAll<HTMLElement>('.auth-forms-root').forEach((root) => {
+    const redirectOnSuccess = root.getAttribute('data-redirect-on-success') || '';
+    const errorBox = root.querySelector<HTMLElement>('[data-auth-error]');
+    const tabBtns = root.querySelectorAll<HTMLButtonElement>('[data-auth-tab]');
+    const loginForm = root.querySelector<HTMLFormElement>('[data-auth-form="login"]');
+    const registerForm = root.querySelector<HTMLFormElement>('[data-auth-form="register"]');
+
+    function showError(message: string) {
+      if (!errorBox) return;
+      errorBox.textContent = message;
+      errorBox.classList.remove('hidden');
+    }
+
+    function hideError() {
+      if (!errorBox) return;
+      errorBox.textContent = '';
+      errorBox.classList.add('hidden');
+    }
+
+    function activateTab(tab: 'login' | 'register') {
+      hideError();
+      tabBtns.forEach((btn) => {
+        const isActive = btn.getAttribute('data-auth-tab') === tab;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.className = isActive
+          ? 'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all bg-n8n text-white shadow-lg shadow-n8n/20'
+          : 'flex-1 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-slate-200';
+      });
+      loginForm?.classList.toggle('hidden', tab !== 'login');
+      registerForm?.classList.toggle('hidden', tab !== 'register');
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-auth-tab');
+        if (tab === 'login' || tab === 'register') activateTab(tab);
+      });
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-switch-to-tab]').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const tab = trigger.getAttribute('data-switch-to-tab');
+        if (tab === 'login' || tab === 'register') activateTab(tab);
+      });
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-toggle-password]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.getAttribute('data-toggle-password');
+        const input = targetId ? (document.getElementById(targetId) as HTMLInputElement | null) : null;
+        if (!input) return;
+        const showing = input.type === 'password';
+        input.type = showing ? 'text' : 'password';
+        btn.querySelector('.eye-open')?.classList.toggle('hidden', showing);
+        btn.querySelector('.eye-closed')?.classList.toggle('hidden', !showing);
+      });
+    });
+
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const email = (loginForm.querySelector<HTMLInputElement>('#loginEmail')?.value ?? '').trim();
+      const password = loginForm.querySelector<HTMLInputElement>('#loginPassword')?.value ?? '';
+
+      const result = await loginUser(email, password);
+      if (!result.ok) {
+        showError(result.error ?? 'No se pudo iniciar sesión.');
+        return;
+      }
+
+      loginForm.reset();
+      if (redirectOnSuccess) {
+        window.location.href = redirectOnSuccess;
+      }
+    });
+
+    registerForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideError();
+      const firstName = registerForm.querySelector<HTMLInputElement>('#registerFirstName')?.value ?? '';
+      const lastName = registerForm.querySelector<HTMLInputElement>('#registerLastName')?.value ?? '';
+      const email = registerForm.querySelector<HTMLInputElement>('#registerEmail')?.value ?? '';
+      const password = registerForm.querySelector<HTMLInputElement>('#registerPassword')?.value ?? '';
+
+      const result = await registerUser({ firstName, lastName, email, password });
+      if (!result.ok) {
+        showError(result.error ?? 'No se pudo completar el registro.');
+        return;
+      }
+
+      registerForm.reset();
+      if (redirectOnSuccess) {
+        window.location.href = redirectOnSuccess;
+      }
+    });
+  });
+</script>

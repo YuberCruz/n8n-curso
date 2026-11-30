@@ -1,0 +1,428 @@
+---
+import { getCollection } from 'astro:content';
+import UserBox from './UserBox.astro';
+import ProgressBar from './ProgressBar.astro';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = Astro.url.pathname } = Astro.props;
+
+const modules = await getCollection('modules');
+modules.sort((a, b) => a.data.moduleNumber - b.data.moduleNumber);
+const moduleIds = modules.map((m) => m.data.id);
+---
+
+<!-- Overlay móvil -->
+<div
+  id="sidebarOverlay"
+  class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"
+  aria-hidden="true"
+></div>
+
+<!-- Sidebar desplegable deportivo -->
+<aside
+  id="appSidebar"
+  data-module-ids={JSON.stringify(moduleIds)}
+  class="sidebar-collapsed fixed top-0 left-0 bottom-0 z-50 flex flex-col bg-[#0a0c10] border-r border-[#ff6d5a]/25 shadow-2xl shadow-black/80 -translate-x-full lg:translate-x-0 transition-all duration-300 ease-in-out overflow-hidden"
+  style="width: 68px;"
+>
+  <!-- Línea de acento lateral -->
+  <div class="absolute top-0 right-0 bottom-0 w-[2px] bg-gradient-to-b from-transparent via-[#ff6d5a]/80 to-transparent pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <div class="sidebar-header flex items-center justify-between px-3 py-4 border-b border-[#ff6d5a]/15 shrink-0 overflow-hidden gap-2">
+    <a href="/" class="flex items-center gap-3 group min-w-0">
+      <div
+        class="shrink-0 w-9 h-9 bg-gradient-to-br from-[#ff6d5a] to-orange-600 flex items-center justify-center text-white font-black text-base shadow-lg shadow-[#ff6d5a]/30 group-hover:scale-105 transition-transform"
+        style="clip-path: polygon(18% 0%, 100% 0%, 82% 100%, 0% 100%);"
+      >
+        ⚡
+      </div>
+      <div class="sidebar-text overflow-hidden whitespace-nowrap transition-all duration-300">
+        <span class="block font-black text-white text-sm tracking-tight leading-tight">OVA n8n</span>
+        <span class="block text-[10px] text-[#ff6d5a]/80 font-mono font-semibold tracking-wider">COCKPIT // ETITC</span>
+      </div>
+    </a>
+
+    <!-- Botón desplegar / colapsar en desktop -->
+    <button
+      id="desktopSidebarToggle"
+      type="button"
+      title="Expandir o fijar menú lateral"
+      class="hidden lg:flex shrink-0 w-7 h-7 items-center justify-center rounded-lg bg-[#131722] border border-white/10 text-slate-400 hover:text-[#ff6d5a] hover:border-[#ff6d5a]/40 transition-all duration-200 cursor-pointer"
+      aria-label="Expandir / colapsar menú"
+    >
+      <svg id="toggleIconExpand" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+      </svg>
+      <svg id="toggleIconCollapse" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+      </svg>
+    </button>
+
+    <!-- Botón cerrar en móvil -->
+    <button
+      id="closeSidebarBtn"
+      type="button"
+      class="lg:hidden shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-[#ff6d5a]/20 transition-colors"
+      aria-label="Cerrar menú"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- SCROLL AREA -->
+  <div class="flex-1 overflow-y-auto overflow-x-hidden py-4 px-2 space-y-1.5 scrollbar-hide">
+    <!-- UserBox -->
+    <div class="sidebar-text overflow-hidden mb-2">
+      <UserBox />
+    </div>
+    <!-- Avatar mínimo colapsado -->
+    <div class="sidebar-icon-only flex justify-center mb-3">
+      <div class="w-9 h-9 rounded-xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/25 flex items-center justify-center text-[#ff6d5a] text-sm font-black">
+        👤
+      </div>
+    </div>
+
+    <!-- ProgressBar expandida -->
+    <div class="sidebar-text overflow-hidden mb-3 px-1">
+      <ProgressBar moduleIds={moduleIds} />
+    </div>
+    <!-- Progress ring colapsado -->
+    <div class="sidebar-icon-only flex justify-center mb-3" title="Progreso global del curso">
+      <div class="relative w-10 h-10 flex items-center justify-center">
+        <svg class="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#1a1f2e" stroke-width="3" />
+          <circle
+            id="sidebarMiniProgress"
+            cx="18"
+            cy="18"
+            r="15"
+            fill="none"
+            stroke="#ff6d5a"
+            stroke-width="3"
+            stroke-dasharray="0 94.25"
+            stroke-linecap="round"
+            class="transition-all duration-500"
+          />
+        </svg>
+        <span id="sidebarMiniPct" class="absolute text-[9px] font-black font-mono text-[#ff6d5a]">0%</span>
+      </div>
+    </div>
+
+    <!-- Label de sección -->
+    <div class="sidebar-text px-2 pt-1">
+      <span class="text-[9px] font-black uppercase tracking-[0.2em] text-[#ff6d5a]/60">Navegación</span>
+    </div>
+
+    <!-- Inicio -->
+    <a
+      href="/"
+      class:list={[
+        'nav-item group flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden',
+        currentPath === '/'
+          ? 'bg-[#ff6d5a]/15 text-white border border-[#ff6d5a]/35 shadow-sm shadow-[#ff6d5a]/10'
+          : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent',
+      ]}
+    >
+      {currentPath === '/' && <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-[#ff6d5a] rounded-r"></div>}
+      <span class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 group-hover:bg-[#ff6d5a]/20 group-hover:text-[#ff6d5a] transition-all text-base">
+        📌
+      </span>
+      <span class="sidebar-text whitespace-nowrap text-sm font-semibold overflow-hidden">Inicio / Menú</span>
+      <span class="sidebar-tooltip absolute left-14 bg-[#0a0c10] border border-[#ff6d5a]/35 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap z-50">
+        Inicio / Menú
+      </span>
+    </a>
+
+    <!-- Registrarse -->
+    <a
+      id="sidebarRegisterLink"
+      href="/registrarse"
+      class:list={[
+        'nav-item group flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden',
+        currentPath === '/registrarse' || currentPath === '/registrarse/'
+          ? 'bg-[#ff6d5a]/15 text-white border border-[#ff6d5a]/35'
+          : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent',
+      ]}
+    >
+      <span class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 group-hover:bg-[#ff6d5a]/20 group-hover:text-[#ff6d5a] transition-all text-base">
+        📝
+      </span>
+      <span class="sidebar-text whitespace-nowrap text-sm font-semibold overflow-hidden">Registrarse</span>
+      <span class="sidebar-tooltip absolute left-14 bg-[#0a0c10] border border-[#ff6d5a]/35 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap z-50">
+        Registrarse
+      </span>
+    </a>
+
+    <!-- Divisor Módulos -->
+    <div class="sidebar-text px-2 pt-3 pb-1">
+      <span class="text-[9px] font-black uppercase tracking-[0.2em] text-[#ff6d5a]/60">Módulos del Curso</span>
+    </div>
+    <div class="sidebar-icon-only w-6 h-[1px] bg-[#ff6d5a]/25 mx-auto my-2"></div>
+
+    <!-- Links de módulos con barra individual -->
+    {
+      modules.map((module) => {
+        const href = `/modulos/${module.data.id}`;
+        const isActive = currentPath === href || currentPath.startsWith(`${href}/`);
+        return (
+          <a
+            href={href}
+            data-sidebar-module-link
+            data-module-card-id={module.data.id}
+            class:list={[
+              'nav-item group flex items-center gap-3 px-2 py-2.5 rounded-xl transition-all duration-200 relative overflow-hidden',
+              isActive
+                ? 'bg-[#ff6d5a]/15 text-white border border-[#ff6d5a]/40 shadow-sm shadow-[#ff6d5a]/10'
+                : 'text-slate-400 hover:text-white hover:bg-white/[0.04] border border-white/[0.04]',
+            ]}
+          >
+            {isActive && <div class="absolute left-0 top-0 bottom-0 w-[3px] bg-[#ff6d5a] rounded-r"></div>}
+
+            <!-- Número módulo estilo marcha -->
+            <span
+              class:list={[
+                'shrink-0 w-9 h-9 flex items-center justify-center text-xs font-black font-mono transition-all',
+                isActive
+                  ? 'bg-[#ff6d5a] text-white shadow-sm shadow-[#ff6d5a]/40'
+                  : 'bg-[#141824] text-slate-300 group-hover:bg-[#ff6d5a]/20 group-hover:text-[#ff6d5a]',
+              ]}
+              style="clip-path: polygon(16% 0%, 100% 0%, 84% 100%, 0% 100%);"
+            >
+              M{module.data.moduleNumber}
+            </span>
+
+            <!-- Título + Estado + Barra individual -->
+            <div class="sidebar-text flex-1 min-w-0 overflow-hidden">
+              <div class="flex items-center justify-between gap-1">
+                <span class="block text-xs font-bold truncate">{module.data.shortTitle}</span>
+                <span
+                  class="sidebar-mod-pct text-[10px] font-mono font-black text-[#ff6d5a]"
+                  data-mod-pct-id={module.data.id}
+                >
+                  0%
+                </span>
+              </div>
+
+              <!-- Barra de progreso individual del módulo (Videos + Evaluación) -->
+              <div class="w-full h-1.5 bg-[#161b29] rounded-full overflow-hidden mt-1.5 border border-white/5">
+                <div
+                  class="sidebar-mod-fill h-full rounded-full transition-all duration-500"
+                  data-mod-fill-id={module.data.id}
+                  style="width: 0%; background: linear-gradient(90deg, #ff6d5a, #ffb347);"
+                ></div>
+              </div>
+
+              <div class="flex items-center justify-between mt-1">
+                <span
+                  class="module-status-badge text-[9px] font-bold tracking-wide"
+                  data-module-id={module.data.id}
+                >
+                  Bloqueado
+                </span>
+                <span
+                  class="sidebar-mod-detail text-[9px] font-mono text-slate-500"
+                  data-mod-detail-id={module.data.id}
+                >
+                  0V · 0E
+                </span>
+              </div>
+            </div>
+
+            <!-- Tooltip cuando está colapsado -->
+            <span class="sidebar-tooltip absolute left-14 bg-[#0a0c10] border border-[#ff6d5a]/35 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-xl opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 whitespace-nowrap z-50">
+              {module.data.shortTitle}
+            </span>
+          </a>
+        );
+      })
+    }
+  </div>
+
+  <!-- FOOTER -->
+  <div class="sidebar-text shrink-0 px-4 py-3 border-t border-[#ff6d5a]/10 overflow-hidden">
+    <p class="text-[10px] text-slate-500 font-mono tracking-wider text-center">Virtual Aprende &copy; ETITC 2026</p>
+  </div>
+</aside>
+
+<style>
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  #appSidebar.sidebar-collapsed { width: 68px !important; }
+  #appSidebar.sidebar-collapsed .sidebar-text { max-width: 0; opacity: 0; overflow: hidden; }
+  #appSidebar.sidebar-collapsed .sidebar-icon-only { display: flex !important; }
+  #appSidebar.sidebar-collapsed .sidebar-tooltip { display: block; }
+  #appSidebar.sidebar-collapsed #desktopSidebarToggle { display: none !important; }
+
+  #appSidebar.sidebar-expanded { width: 280px !important; }
+  #appSidebar.sidebar-expanded .sidebar-text { max-width: 220px; opacity: 1; }
+  #appSidebar.sidebar-expanded .sidebar-icon-only { display: none !important; }
+  #appSidebar.sidebar-expanded .sidebar-tooltip { display: none; }
+
+  @media (max-width: 1023px) {
+    #appSidebar { width: 280px !important; }
+    #appSidebar .sidebar-text { max-width: 220px !important; opacity: 1 !important; }
+    #appSidebar .sidebar-icon-only { display: none !important; }
+    #appSidebar .sidebar-tooltip { display: none !important; }
+    #appSidebar #desktopSidebarToggle { display: none !important; }
+  }
+</style>
+
+<script>
+  import {
+    isLoggedIn,
+    calculateProgressStats,
+    getModuleDetailedStats,
+    PROGRESS_EVENT,
+  } from '@/scripts/progress';
+
+  const sidebar = document.getElementById('appSidebar') as HTMLElement | null;
+  const overlay = document.getElementById('sidebarOverlay');
+  const closeBtn = document.getElementById('closeSidebarBtn');
+  const desktopToggle = document.getElementById('desktopSidebarToggle');
+  const iconExpand = document.getElementById('toggleIconExpand');
+  const iconCollapse = document.getElementById('toggleIconCollapse');
+  const registerLink = document.getElementById('sidebarRegisterLink');
+  const moduleLinks = document.querySelectorAll<HTMLAnchorElement>('[data-sidebar-module-link]');
+
+  const rawModuleIds = sidebar?.getAttribute('data-module-ids');
+  const allModuleIds: string[] = rawModuleIds ? JSON.parse(rawModuleIds) : ['modulo-1', 'modulo-2', 'modulo-3'];
+
+  let isPinnedExpanded = localStorage.getItem('n8n_sidebar_expanded') === '1';
+
+  function applyContentOffset(expanded: boolean) {
+    document.querySelectorAll<HTMLElement>('.main-content-offset').forEach((el) => {
+      if (window.innerWidth < 1024) {
+        el.style.paddingLeft = '0px';
+      } else {
+        el.style.paddingLeft = expanded ? '280px' : '68px';
+      }
+    });
+  }
+
+  function setExpanded(val: boolean, persist = true) {
+    if (!sidebar) return;
+    if (val) {
+      sidebar.classList.remove('sidebar-collapsed');
+      sidebar.classList.add('sidebar-expanded');
+      iconExpand?.classList.add('hidden');
+      iconCollapse?.classList.remove('hidden');
+    } else {
+      sidebar.classList.add('sidebar-collapsed');
+      sidebar.classList.remove('sidebar-expanded');
+      iconExpand?.classList.remove('hidden');
+      iconCollapse?.classList.add('hidden');
+    }
+    applyContentOffset(val);
+    if (persist) {
+      isPinnedExpanded = val;
+      localStorage.setItem('n8n_sidebar_expanded', val ? '1' : '0');
+    }
+  }
+
+  setExpanded(isPinnedExpanded, false);
+
+  desktopToggle?.addEventListener('click', () => setExpanded(!isPinnedExpanded, true));
+
+  // Desplegar automáticamente al pasar el cursor en desktop
+  sidebar?.addEventListener('mouseenter', () => {
+    if (window.innerWidth >= 1024 && !isPinnedExpanded) {
+      setExpanded(true, false);
+    }
+  });
+  sidebar?.addEventListener('mouseleave', () => {
+    if (window.innerWidth >= 1024 && !isPinnedExpanded) {
+      setExpanded(false, false);
+    }
+  });
+
+  window.addEventListener('resize', () => applyContentOffset(isPinnedExpanded));
+
+  function openSidebar() {
+    sidebar?.classList.remove('-translate-x-full');
+    overlay?.classList.remove('opacity-0', 'pointer-events-none');
+    overlay?.classList.add('opacity-100');
+  }
+  function closeSidebar() {
+    sidebar?.classList.add('-translate-x-full');
+    overlay?.classList.add('opacity-0', 'pointer-events-none');
+    overlay?.classList.remove('opacity-100');
+  }
+
+  window.addEventListener('n8n:toggle-sidebar', () => {
+    sidebar?.classList.contains('-translate-x-full') ? openSidebar() : closeSidebar();
+  });
+  overlay?.addEventListener('click', closeSidebar);
+  closeBtn?.addEventListener('click', closeSidebar);
+
+  moduleLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!isLoggedIn()) {
+        e.preventDefault();
+        closeSidebar();
+        window.location.href = '/?auth=required#authSection';
+      }
+    });
+  });
+
+  function updateSidebarProgress() {
+    const loggedIn = isLoggedIn();
+    registerLink?.classList.toggle('hidden', loggedIn);
+
+    // 1. Anillo circular colapsado
+    const stats = calculateProgressStats(allModuleIds);
+    const circumference = 2 * Math.PI * 15;
+    const filled = (stats.percentage / 100) * circumference;
+    const ring = document.getElementById('sidebarMiniProgress');
+    const pct = document.getElementById('sidebarMiniPct');
+    if (ring) ring.setAttribute('stroke-dasharray', `${filled} ${circumference}`);
+    if (pct) pct.textContent = `${stats.percentage}%`;
+
+    // 2. Barra y estado individual de cada módulo
+    allModuleIds.forEach((modId) => {
+      const modStats = getModuleDetailedStats(modId);
+
+      const barFill = document.querySelector<HTMLElement>(`[data-mod-fill-id="${modId}"]`);
+      const modPct = document.querySelector(`[data-mod-pct-id="${modId}"]`);
+      const modDetail = document.querySelector(`[data-mod-detail-id="${modId}"]`);
+      const badge = document.querySelector(`[data-module-id="${modId}"]`);
+
+      if (barFill) {
+        barFill.style.width = `${modStats.percentage}%`;
+        barFill.style.background =
+          modStats.percentage === 100
+            ? 'linear-gradient(90deg, #10b981, #34d399)'
+            : 'linear-gradient(90deg, #ff6d5a, #ffb347)';
+      }
+      if (modPct) modPct.textContent = `${modStats.percentage}%`;
+      if (modDetail) {
+        modDetail.textContent = `${modStats.watchedVideos}/${modStats.totalVideos}V · ${modStats.exerciseDone ? '1/1E' : '0/1E'}`;
+      }
+
+      if (badge) {
+        if (!loggedIn) {
+          badge.textContent = '🔒 Bloqueado';
+          badge.className = 'module-status-badge text-[9px] font-bold text-slate-500';
+        } else if (modStats.percentage === 100) {
+          badge.textContent = '✓ Completado';
+          badge.className = 'module-status-badge text-[9px] font-bold text-emerald-400';
+        } else if (modStats.percentage > 0) {
+          badge.textContent = '⚡ En curso';
+          badge.className = 'module-status-badge text-[9px] font-bold text-amber-400';
+        } else {
+          badge.textContent = '▶ Pendiente';
+          badge.className = 'module-status-badge text-[9px] font-bold text-[#ff6d5a]/80';
+        }
+      }
+    });
+  }
+
+  window.addEventListener(PROGRESS_EVENT, updateSidebarProgress);
+  updateSidebarProgress();
+</script>

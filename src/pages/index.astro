@@ -1,0 +1,224 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import VideoPlaceholder from '@/components/common/VideoPlaceholder.astro';
+import AuthForms from '@/components/common/AuthForms.astro';
+import { getCollection } from 'astro:content';
+
+// Obtener módulos ordenados de las Content Collections
+const modules = await getCollection('modules');
+modules.sort((a, b) => a.data.moduleNumber - b.data.moduleNumber);
+---
+
+<BaseLayout
+  title="OVA n8n - Plataforma de Aprendizaje Interactiva | ETITC 2026"
+  description="Objetos Virtuales de Aprendizaje - Semillero de Investigación en Automatización de Procesos con n8n"
+>
+  <div class="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-grow">
+    <!-- Header Principal del Curso -->
+    <header class="border-b-2 border-n8n pb-6 mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-n8n/10 text-n8n text-xs font-bold uppercase tracking-wider mb-3">
+        Objetos Virtuales de Aprendizaje (OVAS)
+      </div>
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-100 tracking-tight mb-3">
+        Automatización de Procesos con n8n
+      </h1>
+      <p class="text-base sm:text-lg text-slate-400 max-w-3xl">
+        Virtual Aprende — Semillero de Investigación en Automatización con n8n | ETITC 2026.
+        Aprende desde los conceptos fundamentales de LMS y OVA hasta integraciones de inteligencia artificial y resiliencia de sistemas.
+      </p>
+    </header>
+
+    <!-- Sección Integrada: Inicio de Sesión y Registro (solo visible sin sesión) -->
+    <section id="authSection" class="mb-10 scroll-mt-8">
+      <div
+        id="authRequiredBanner"
+        class="hidden mb-4 rounded-xl bg-amber-950/60 border border-amber-700/60 px-4 py-3 text-sm text-amber-200 flex items-center gap-2.5"
+        role="status"
+      >
+        <span>🔒</span>
+        <span>Debes iniciar sesión o registrarte para acceder a los módulos del curso.</span>
+      </div>
+
+      <div class="mb-4">
+        <h2 class="text-2xl font-black text-slate-100 tracking-tight">
+          Acceso a la Plataforma
+        </h2>
+        <p class="text-sm text-slate-400">
+          Inicia sesión con tu cuenta o regístrate para desbloquear los módulos y guardar tu progreso.
+        </p>
+      </div>
+
+      <AuthForms mode="both" initialTab="login" />
+    </section>
+
+    <!-- Banner de Sesión Activa (solo visible con sesión iniciada) -->
+    <section
+      id="welcomeSessionCard"
+      class="hidden mb-10 rounded-2xl bg-emerald-950/30 border border-emerald-700/50 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+    >
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0 text-lg">
+          ✓
+        </div>
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+            Sesión Activa
+          </span>
+          <h2 id="welcomeUserName" class="text-lg font-bold text-slate-100">
+            Bienvenido/a
+          </h2>
+          <p id="welcomeUserEmail" class="text-xs text-slate-400"></p>
+        </div>
+      </div>
+
+      <button
+        id="homeLogoutBtn"
+        type="button"
+        class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors self-start sm:self-center"
+      >
+        Cerrar Sesión
+      </button>
+    </section>
+
+    <!-- Video Introductorio General -->
+    <VideoPlaceholder
+      title="Video Introductorio General: Bienvenida al Curso y Ruta Formativa"
+      subtitle="Recorrido por la plataforma, metodología y objetivos de aprendizaje"
+      videoUrl="https://youtu.be/wa_1jFGLUAI"
+    />
+
+    <!-- Sección: Ruta de Formación -->
+    <section class="mt-12">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h2 class="text-2xl font-black text-slate-100 tracking-tight">
+            Ruta de Formación
+          </h2>
+          <p id="modulesSubtitle" class="text-sm text-slate-400">
+            Inicia sesión o regístrate arriba para habilitar el acceso a los módulos.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {
+          modules.map((module) => (
+            <div class="rounded-2xl bg-brand-surface border border-slate-800 p-6 flex flex-col justify-between hover:border-slate-700 hover:shadow-xl hover:shadow-n8n/5 transition-all group">
+              <div>
+                <div class="flex items-center justify-between mb-4">
+                  <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-800 text-sm font-black text-n8n border border-slate-700/60 group-hover:scale-105 transition-transform">
+                    0{module.data.moduleNumber}
+                  </span>
+                  {module.data.duration && (
+                    <span class="text-[11px] font-medium text-slate-400 bg-slate-900 px-2.5 py-1 rounded-full border border-slate-800">
+                      ⏱ {module.data.duration}
+                    </span>
+                  )}
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-100 group-hover:text-n8n transition-colors mb-2">
+                  {module.data.shortTitle}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-400 line-clamp-3 leading-relaxed mb-6">
+                  {module.data.description}
+                </p>
+              </div>
+
+              <div>
+                <a
+                  href={`/modulos/${module.data.id}`}
+                  data-module-card-link
+                  class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 text-xs sm:text-sm font-bold transition-all"
+                >
+                  <span class="module-btn-label">🔒 Inicia sesión para acceder</span>
+                </a>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getUserProfile, isLoggedIn, logoutUser, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const authSection = document.getElementById('authSection');
+  const authRequiredBanner = document.getElementById('authRequiredBanner');
+  const welcomeCard = document.getElementById('welcomeSessionCard');
+  const welcomeUserName = document.getElementById('welcomeUserName');
+  const welcomeUserEmail = document.getElementById('welcomeUserEmail');
+  const homeLogoutBtn = document.getElementById('homeLogoutBtn');
+  const modulesSubtitle = document.getElementById('modulesSubtitle');
+  const moduleLinks = document.querySelectorAll<HTMLAnchorElement>('[data-module-card-link]');
+
+  function focusAuthSection() {
+    authSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const loginEmail = document.getElementById('loginEmail') as HTMLInputElement | null;
+    loginEmail?.focus({ preventScroll: true });
+  }
+
+  function syncHomeAuthState() {
+    const loggedIn = isLoggedIn();
+    const profile = getUserProfile();
+
+    authSection?.classList.toggle('hidden', loggedIn);
+    welcomeCard?.classList.toggle('hidden', !loggedIn);
+
+    if (loggedIn && profile) {
+      if (welcomeUserName) {
+        welcomeUserName.textContent = `¡Hola, ${profile.firstName} ${profile.lastName}!`;
+      }
+      if (welcomeUserEmail) {
+        welcomeUserEmail.textContent = profile.email;
+      }
+      if (modulesSubtitle) {
+        modulesSubtitle.textContent =
+          'Completa los módulos secuencialmente para desbloquear tu dominio en automatización.';
+      }
+    } else if (modulesSubtitle) {
+      modulesSubtitle.textContent =
+        'Inicia sesión o regístrate arriba para habilitar el acceso a los módulos.';
+    }
+
+    moduleLinks.forEach((link) => {
+      const label = link.querySelector('.module-btn-label');
+      if (loggedIn) {
+        link.setAttribute('data-locked', 'false');
+        link.className =
+          'w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-n8n hover:bg-n8n-hover text-white text-xs sm:text-sm font-bold shadow-lg shadow-n8n/20 hover:scale-[1.02] active:scale-[0.98] transition-all';
+        if (label) label.textContent = 'Iniciar Módulo →';
+      } else {
+        link.setAttribute('data-locked', 'true');
+        link.className =
+          'w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition-all cursor-pointer';
+        if (label) label.textContent = '🔒 Inicia sesión para acceder';
+      }
+    });
+  }
+
+  moduleLinks.forEach((link) => {
+    link.addEventListener('click', (e) => {
+      if (!isLoggedIn()) {
+        e.preventDefault();
+        authRequiredBanner?.classList.remove('hidden');
+        focusAuthSection();
+      }
+    });
+  });
+
+  homeLogoutBtn?.addEventListener('click', () => {
+    logoutUser();
+  });
+
+  // Mostrar aviso si el usuario fue redirigido desde un módulo protegido
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('auth') === 'required' && !isLoggedIn()) {
+    authRequiredBanner?.classList.remove('hidden');
+    focusAuthSection();
+  }
+
+  window.addEventListener(PROGRESS_EVENT, syncHomeAuthState);
+  syncHomeAuthState();
+</script>

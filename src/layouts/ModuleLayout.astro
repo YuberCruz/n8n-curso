@@ -1,0 +1,233 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  id: string;
+  moduleNumber: number;
+  title: string;
+  description: string;
+  duration?: string;
+  prevModule?: { id: string; title: string } | null;
+  nextModule?: { id: string; title: string } | null;
+}
+
+const {
+  id,
+  moduleNumber,
+  title,
+  description,
+  duration = '45 min',
+  prevModule,
+  nextModule,
+} = Astro.props;
+---
+
+<BaseLayout title={`${title} | OVA n8n`} description={description}>
+  <script is:inline>
+    (function () {
+      try {
+        var hasProfile = Boolean(localStorage.getItem('n8n_user_profile'));
+        var hasEmail = Boolean(localStorage.getItem('n8n_user_email'));
+        if (!hasProfile || !hasEmail) window.location.replace('/?auth=required');
+      } catch (e) {
+        window.location.replace('/?auth=required');
+      }
+    })();
+  </script>
+
+  <article id="moduleProtectedArticle" class="hidden max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 lg:py-14 flex-grow">
+    <!-- Breadcrumb + Badges -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
+      <nav class="flex items-center gap-2 text-xs font-mono text-slate-500">
+        <a href="/" class="hover:text-[#ff6d5a] transition-colors">Inicio</a>
+        <span class="text-slate-700">/</span>
+        <span class="text-slate-300 font-semibold">Módulo {moduleNumber}</span>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        {duration && (
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-400 bg-[#111520] border border-[#ff6d5a]/15 px-3 py-1 rounded-full">
+            <svg class="w-3 h-3 text-[#ff6d5a]/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            {duration}
+          </span>
+        )}
+        <span
+          id="moduleHeaderBadge"
+          class="text-[11px] font-black px-3 py-1 rounded-full border transition-all duration-300"
+          data-module-id={id}
+          style="background: rgba(255,109,90,0.08); color: #ff9166; border-color: rgba(255,109,90,0.2);"
+        >
+          En Progreso
+        </span>
+      </div>
+    </div>
+
+    <!-- Header del Módulo con estilo deportivo -->
+    <header class="relative mb-10 pb-8 overflow-hidden">
+      <div class="absolute -top-4 -right-2 text-[120px] font-black text-[#ff6d5a]/5 leading-none select-none pointer-events-none font-mono">
+        {String(moduleNumber).padStart(2, '0')}
+      </div>
+
+      <div class="flex items-center gap-4 mb-4">
+        <div class="h-8 w-1 rounded-full bg-gradient-to-b from-[#ff6d5a] to-orange-600 shadow-sm shadow-[#ff6d5a]/50"></div>
+        <span class="text-[11px] font-black uppercase tracking-[0.3em] text-[#ff6d5a]/80 font-mono">
+          Módulo {String(moduleNumber).padStart(2, '0')}
+        </span>
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight mb-3 leading-tight">
+        {title}
+      </h1>
+      <p class="text-sm sm:text-base text-slate-400 leading-relaxed max-w-2xl font-mono">
+        {description}
+      </p>
+
+      <div class="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-[#ff6d5a]/50 via-[#ff6d5a]/20 to-transparent"></div>
+    </header>
+
+    <!-- Barra de progreso del módulo -->
+    <div class="module-progress-panel mb-10 p-4 rounded-2xl border border-[#ff6d5a]/20 bg-[#0d0f15]" data-module-id={id}>
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-[10px] font-black uppercase tracking-[0.2em] text-[#ff6d5a]/70 font-mono">Progreso del Módulo</span>
+        <span class="module-local-pct text-sm font-black text-[#ff6d5a] font-mono">0%</span>
+      </div>
+      <div class="relative h-2 bg-[#1a1f2e] rounded-full overflow-hidden border border-white/5">
+        <div class="module-local-fill h-full w-0 rounded-full transition-all duration-700" style="background: linear-gradient(90deg, #ff6d5a 0%, #ffb347 100%);"></div>
+      </div>
+      <div class="flex gap-4 mt-3">
+        <div class="flex items-center gap-1.5">
+          <div class="w-2 h-2 rounded-full bg-[#ff6d5a]"></div>
+          <span class="text-[10px] font-mono text-slate-400">
+            Videos: <span class="module-videos-count text-[#ff6d5a] font-black">0/0</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+          <span class="text-[10px] font-mono text-slate-400">
+            Evaluación: <span class="module-exercise-status text-emerald-400 font-black">Pendiente</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido Prose -->
+    <div class="prose prose-invert prose-slate max-w-none
+      prose-headings:font-black prose-headings:tracking-tight prose-headings:text-white
+      prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:border-l-2 prose-h2:border-[#ff6d5a]/50 prose-h2:pl-4
+      prose-h3:text-base prose-h3:text-[#ff9166] prose-h3:mt-6 prose-h3:mb-3
+      prose-p:text-slate-300 prose-p:leading-relaxed prose-p:text-sm
+      prose-strong:text-white prose-strong:font-black
+      prose-a:text-[#ff6d5a] prose-a:no-underline hover:prose-a:text-orange-300
+      prose-code:text-[#ff9166] prose-code:bg-[#111520] prose-code:border prose-code:border-[#ff6d5a]/15 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:font-mono prose-code:font-bold
+      prose-blockquote:border-l-[#ff6d5a] prose-blockquote:bg-[#ff6d5a]/5 prose-blockquote:rounded-r-xl prose-blockquote:py-1 prose-blockquote:not-italic
+      prose-ul:text-slate-300 prose-li:marker:text-[#ff6d5a]
+      prose-hr:border-[#ff6d5a]/10
+      prose-table:text-sm prose-th:text-[#ff6d5a]/80 prose-th:font-black prose-th:tracking-wider
+      prose-thead:border-[#ff6d5a]/20 prose-tr:border-slate-800/80
+    ">
+      <slot />
+    </div>
+
+    <!-- Navegación Anterior / Siguiente -->
+    <nav class="mt-16 pt-8 border-t border-[#ff6d5a]/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      {prevModule ? (
+        <a
+          href={`/modulos/${prevModule.id}`}
+          class="group flex items-center gap-4 p-4 rounded-2xl border border-white/10 bg-[#0d0f15] hover:border-[#ff6d5a]/40 hover:bg-[#ff6d5a]/5 transition-all duration-200"
+        >
+          <div class="w-10 h-10 rounded-xl bg-white/5 group-hover:bg-[#ff6d5a]/20 flex items-center justify-center text-slate-400 group-hover:text-[#ff6d5a] transition-all">
+            ←
+          </div>
+          <div>
+            <span class="block text-[10px] uppercase tracking-[0.2em] text-slate-500 font-black font-mono">Anterior</span>
+            <span class="text-sm font-bold text-slate-200 group-hover:text-white transition-colors">{prevModule.title}</span>
+          </div>
+        </a>
+      ) : <div />}
+
+      {nextModule ? (
+        <a
+          href={`/modulos/${nextModule.id}`}
+          class="group flex items-center justify-between gap-4 p-4 rounded-2xl border border-white/10 bg-[#0d0f15] hover:border-[#ff6d5a]/40 hover:bg-[#ff6d5a]/5 transition-all duration-200 ml-auto"
+        >
+          <div>
+            <span class="block text-[10px] uppercase tracking-[0.2em] text-slate-500 font-black font-mono text-right">Siguiente</span>
+            <span class="text-sm font-bold text-slate-200 group-hover:text-white transition-colors">{nextModule.title}</span>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-[#ff6d5a]/10 border border-[#ff6d5a]/25 group-hover:bg-[#ff6d5a] flex items-center justify-center text-[#ff6d5a] group-hover:text-white transition-all">
+            →
+          </div>
+        </a>
+      ) : (
+        <a
+          href="/"
+          class="group flex items-center justify-between gap-4 p-4 rounded-2xl border border-emerald-800/40 bg-emerald-950/25 hover:bg-emerald-950/45 transition-all duration-200 ml-auto"
+        >
+          <div>
+            <span class="block text-[10px] uppercase tracking-[0.2em] text-emerald-400 font-black font-mono text-right">Fin del Curso</span>
+            <span class="text-sm font-bold text-emerald-300">Volver al Inicio 🏠</span>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">✓</div>
+        </a>
+      )}
+    </nav>
+  </article>
+</BaseLayout>
+
+<script>
+  import { getModuleDetailedStats, isLoggedIn, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const protectedArticle = document.getElementById('moduleProtectedArticle');
+  const badge = document.getElementById('moduleHeaderBadge');
+  const moduleId = badge?.getAttribute('data-module-id') ?? '';
+
+  function enforceModuleAccess() {
+    if (!isLoggedIn()) {
+      window.location.replace('/?auth=required');
+      return false;
+    }
+    protectedArticle?.classList.remove('hidden');
+    return true;
+  }
+
+  function updateModuleProgress() {
+    if (!enforceModuleAccess()) return;
+    const stats = getModuleDetailedStats(moduleId);
+
+    if (badge) {
+      if (stats.percentage === 100) {
+        badge.textContent = 'Completado ✓';
+        badge.style.cssText = 'background:rgba(16,185,129,0.12);color:#34d399;border-color:rgba(16,185,129,0.35);';
+      } else {
+        badge.textContent = `En Progreso (${stats.percentage}%)`;
+        badge.style.cssText = 'background:rgba(255,109,90,0.1);color:#ff9166;border-color:rgba(255,109,90,0.25);';
+      }
+    }
+
+    const panel = document.querySelector('.module-progress-panel');
+    if (!panel) return;
+    const fill = panel.querySelector<HTMLElement>('.module-local-fill');
+    const pctEl = panel.querySelector('.module-local-pct');
+    const videosEl = panel.querySelector('.module-videos-count');
+    const exEl = panel.querySelector<HTMLElement>('.module-exercise-status');
+
+    if (fill) {
+      fill.style.width = `${stats.percentage}%`;
+      fill.style.background =
+        stats.percentage === 100
+          ? 'linear-gradient(90deg, #10b981 0%, #34d399 100%)'
+          : 'linear-gradient(90deg, #ff6d5a 0%, #ffb347 100%)';
+    }
+    if (pctEl) pctEl.textContent = `${stats.percentage}%`;
+    if (videosEl) videosEl.textContent = `${stats.watchedVideos}/${stats.totalVideos}`;
+    if (exEl) {
+      exEl.textContent = stats.exerciseDone ? 'Completado' : 'Pendiente';
+      exEl.style.color = stats.exerciseDone ? '#34d399' : '#ff9166';
+    }
+  }
+
+  window.addEventListener(PROGRESS_EVENT, updateModuleProgress);
+  updateModuleProgress();
+</script>

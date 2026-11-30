@@ -1,0 +1,96 @@
+---
+---
+
+<div class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 shadow-sm mb-6">
+  <div class="flex items-center justify-between mb-1.5">
+    <span class="text-[11px] font-bold uppercase tracking-wider text-n8n">
+      Usuario Activo
+    </span>
+    <span id="userStatusDot" class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+  </div>
+
+  <p id="userEmailDisplay" class="text-sm font-medium text-slate-300 truncate" title="Sin sesión iniciada">
+    Sin sesión activa
+  </p>
+  <p id="userEmailSub" class="hidden text-[11px] text-slate-400 truncate mt-0.5"></p>
+
+  <!-- Acciones cuando NO hay sesión -->
+  <div id="userGuestActions" class="mt-3 grid grid-cols-2 gap-2">
+    <a
+      href="/#authSection"
+      class="rounded-lg bg-n8n hover:bg-n8n-hover text-white text-xs font-semibold py-2 px-2.5 text-center transition-colors"
+    >
+      Iniciar Sesión
+    </a>
+    <a
+      href="/registrarse"
+      class="rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-2.5 border border-slate-700 text-center transition-colors"
+    >
+      Registrarse
+    </a>
+  </div>
+
+  <!-- Acciones cuando SÍ hay sesión -->
+  <button
+    id="btnLogoutUser"
+    type="button"
+    class="hidden mt-3 w-full rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 px-3 border border-slate-700 transition-colors flex items-center justify-center gap-1.5"
+  >
+    <svg class="w-3.5 h-3.5 text-n8n" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+    </svg>
+    <span>Cerrar Sesión</span>
+  </button>
+</div>
+
+<script>
+  import { getUserProfile, isLoggedIn, logoutUser, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const emailDisplay = document.getElementById('userEmailDisplay');
+  const emailSub = document.getElementById('userEmailSub');
+  const statusDot = document.getElementById('userStatusDot');
+  const guestActions = document.getElementById('userGuestActions');
+  const logoutBtn = document.getElementById('btnLogoutUser');
+
+  function renderUser() {
+    const loggedIn = isLoggedIn();
+    const profile = getUserProfile();
+
+    if (loggedIn && profile) {
+      if (emailDisplay) {
+        emailDisplay.textContent = `${profile.firstName} ${profile.lastName}`;
+        emailDisplay.title = profile.email;
+      }
+      if (emailSub) {
+        emailSub.textContent = profile.email;
+        emailSub.classList.remove('hidden');
+      }
+      if (statusDot) {
+        statusDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+      }
+      guestActions?.classList.add('hidden');
+      logoutBtn?.classList.remove('hidden');
+    } else {
+      if (emailDisplay) {
+        emailDisplay.textContent = 'Sin sesión activa';
+        emailDisplay.title = 'Inicia sesión para acceder a los módulos';
+      }
+      if (emailSub) {
+        emailSub.textContent = '';
+        emailSub.classList.add('hidden');
+      }
+      if (statusDot) {
+        statusDot.className = 'inline-block w-2 h-2 rounded-full bg-amber-500';
+      }
+      guestActions?.classList.remove('hidden');
+      logoutBtn?.classList.add('hidden');
+    }
+  }
+
+  logoutBtn?.addEventListener('click', () => {
+    logoutUser();
+  });
+
+  window.addEventListener(PROGRESS_EVENT, renderUser);
+  renderUser();
+</script>

@@ -1,0 +1,95 @@
+---
+import Sidebar from '@/components/common/Sidebar.astro';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'OVA n8n - Plataforma de Aprendizaje Interactiva',
+  description = 'Curso de Automatización con n8n, Objetos Virtuales de Aprendizaje y Semillero de Investigación ETITC',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 0, 0, 0.03) 2px,
+          rgba(0, 0, 0, 0.03) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+
+      ::-webkit-scrollbar { width: 4px; height: 4px; }
+      ::-webkit-scrollbar-track { background: #0a0c10; }
+      ::-webkit-scrollbar-thumb { background: #ff6d5a; border-radius: 2px; }
+      ::-webkit-scrollbar-thumb:hover { background: #e05543; }
+
+      ::selection { background: #ff6d5a; color: #fff; }
+    </style>
+  </head>
+  <body class="bg-[#080a0f] text-slate-100 min-h-screen flex font-sans antialiased">
+    <!-- Botón Flotante Móvil -->
+    <button
+      id="mobileNavToggle"
+      type="button"
+      class="lg:hidden fixed top-4 left-4 z-30 w-11 h-11 rounded-xl bg-[#ff6d5a] hover:bg-[#e05543] text-white flex items-center justify-center shadow-xl shadow-[#ff6d5a]/40 active:scale-90 transition-all duration-200 border border-[#ff6d5a]/50"
+      aria-label="Abrir menú"
+    >
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+
+    <!-- Sidebar desplegable en todas las páginas -->
+    <Sidebar />
+
+    <!-- Contenido principal -->
+    <div
+      id="mainContent"
+      class="main-content-offset flex flex-col flex-grow min-h-screen transition-all duration-300 ease-in-out"
+      style="padding-left: 68px;"
+    >
+      <slot />
+    </div>
+
+    <script>
+      const mobileToggle = document.getElementById('mobileNavToggle');
+      mobileToggle?.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('n8n:toggle-sidebar'));
+      });
+
+      function checkMobile() {
+        const main = document.getElementById('mainContent');
+        if (!main) return;
+        if (window.innerWidth < 1024) {
+          main.style.paddingLeft = '0px';
+        } else {
+          const isExpanded = localStorage.getItem('n8n_sidebar_expanded') === '1';
+          main.style.paddingLeft = isExpanded ? '280px' : '68px';
+        }
+      }
+      checkMobile();
+      window.addEventListener('resize', checkMobile);
+    </script>
+  </body>
+</html>

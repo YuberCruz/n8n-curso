@@ -1,0 +1,162 @@
+---
+interface Props {
+  moduleId?: string;
+}
+
+const pathMatch = Astro.url.pathname.match(/\/modulos\/([^/]+)/);
+const { moduleId = pathMatch ? pathMatch[1] : 'modulo-3' } = Astro.props;
+---
+
+<div
+  class="my-10 rounded-2xl bg-[#0d0f15] border border-[#ff6d5a]/25 p-6 sm:p-8 shadow-2xl relative overflow-hidden"
+  id="quizTechnicalWrapper"
+  data-module-id={moduleId}
+>
+  <div class="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#ff6d5a] via-[#ffb347] to-transparent"></div>
+
+  <div class="flex items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
+    <div class="flex items-center gap-3">
+      <div
+        class="w-10 h-10 bg-[#ff6d5a]/15 border border-[#ff6d5a]/35 text-[#ff6d5a] flex items-center justify-center font-black text-lg"
+        style="clip-path: polygon(18% 0%, 100% 0%, 82% 100%, 0% 100%);"
+      >
+        📝
+      </div>
+      <div>
+        <h3 class="text-xl font-black text-white m-0">
+          Evaluación de Arquitectura, IA y Resiliencia
+        </h3>
+        <p class="text-xs text-slate-400 font-mono m-0">
+          Aprueba el test para registrar la evaluación del módulo.
+        </p>
+      </div>
+    </div>
+
+    <span
+      id="quizStatusBadge"
+      class="hidden text-[10px] font-black font-mono uppercase px-3 py-1 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-600/40"
+    >
+      ✓ Aprobado
+    </span>
+  </div>
+
+  <form id="quizForm" class="space-y-6">
+    <!-- Pregunta 1 -->
+    <fieldset class="space-y-3 bg-[#121622] p-4 sm:p-5 rounded-xl border border-white/5">
+      <legend class="text-sm sm:text-base font-bold text-slate-100 mb-2">
+        1. ¿Cuál es la función principal de una API Key al integrar OpenAI o WhatsApp en n8n?
+      </legend>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q1" value="a" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">Modificar los colores y la apariencia gráfica de los nodos en el lienzo.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q1" value="b" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">Servir como un token o carnet de autenticación seguro que autoriza a n8n a usar el servicio en nombre de la cuenta.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q1" value="c" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">Aumentar la velocidad de conexión a internet de la máquina local.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Pregunta 2 -->
+    <fieldset class="space-y-3 bg-[#121622] p-4 sm:p-5 rounded-xl border border-white/5">
+      <legend class="text-sm sm:text-base font-bold text-slate-100 mb-2">
+        2. Si una API externa falla por una caída momentánea del servidor, ¿qué mecanismo evita que el flujo falle inmediatamente?
+      </legend>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q2" value="a" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">La función de Reintentos (Retry on Fail) configurada en el nodo.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q2" value="b" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">Eliminar el nodo y volver a conectarlo manualmente.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q2" value="c" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">El nodo Split Out sin parámetros adicionales.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Pregunta 3 -->
+    <fieldset class="space-y-3 bg-[#121622] p-4 sm:p-5 rounded-xl border border-white/5">
+      <legend class="text-sm sm:text-base font-bold text-slate-100 mb-2">
+        3. ¿Qué diferencia existe entre un Workflow de Error y el Logging en n8n?
+      </legend>
+      <div class="space-y-2 text-xs sm:text-sm">
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q3" value="a" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">No hay diferencia, ambos son términos sinónimos para el historial.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-lg bg-[#181e2e] hover:bg-[#1f263a] border border-white/5 cursor-pointer transition-colors">
+          <input type="radio" name="q3" value="b" class="mt-0.5 accent-[#ff6d5a]" />
+          <span class="text-slate-300">El Workflow de Error ejecuta acciones de contingencia automáticas ante un fallo, mientras que el Logging registra la bitácora histórica de lo sucedido.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/10">
+      <button
+        type="submit"
+        class="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-[#ff6d5a] to-orange-600 hover:brightness-110 text-white font-black uppercase tracking-wider text-xs shadow-lg shadow-[#ff6d5a]/25 transition-all cursor-pointer"
+        style="clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);"
+      >
+        Validar Respuestas Teóricas
+      </button>
+
+      <div id="quizFeedback" class="text-xs sm:text-sm font-semibold"></div>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { isModuleCompleted, setModuleCompleted, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const wrapper = document.getElementById('quizTechnicalWrapper');
+  const moduleId = wrapper?.getAttribute('data-module-id') || 'modulo-3';
+  const form = document.getElementById('quizForm') as HTMLFormElement | null;
+  const feedback = document.getElementById('quizFeedback');
+  const statusBadge = document.getElementById('quizStatusBadge');
+
+  function syncQuizStatus() {
+    if (isModuleCompleted(moduleId)) {
+      statusBadge?.classList.remove('hidden');
+    }
+  }
+
+  syncQuizStatus();
+  window.addEventListener(PROGRESS_EVENT, syncQuizStatus);
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!feedback) return;
+
+    const data = new FormData(form);
+    const q1 = data.get('q1');
+    const q2 = data.get('q2');
+    const q3 = data.get('q3');
+
+    if (!q1 || !q2 || !q3) {
+      feedback.textContent = '⚠️ Por favor responde todas las preguntas antes de validar.';
+      feedback.className = 'text-xs sm:text-sm font-semibold text-amber-400';
+      return;
+    }
+
+    const isCorrect = q1 === 'b' && q2 === 'a' && q3 === 'b';
+
+    if (isCorrect) {
+      setModuleCompleted(moduleId, true);
+      statusBadge?.classList.remove('hidden');
+      feedback.textContent = '🎉 ¡Excelente! Evaluación aprobada y progreso actualizado.';
+      feedback.className = 'text-xs sm:text-sm font-semibold text-emerald-400';
+    } else {
+      feedback.textContent = '❌ Hay respuestas incorrectas. Revisa la teoría del módulo e inténtalo de nuevo.';
+      feedback.className = 'text-xs sm:text-sm font-semibold text-rose-400';
+    }
+  });
+</script>

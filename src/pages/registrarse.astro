@@ -1,0 +1,66 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AuthForms from '@/components/common/AuthForms.astro';
+---
+
+<BaseLayout
+  title="Registrarse | OVA n8n - Plataforma de Aprendizaje Interactiva"
+  description="Crea tu perfil de estudiante con tu nombre, apellido, correo electrónico y contraseña para acceder al curso de n8n."
+>
+  <!-- Redirección inmediata si el usuario ya inició sesión -->
+  <script is:inline>
+    (function () {
+      try {
+        var hasProfile = Boolean(localStorage.getItem('n8n_user_profile'));
+        var hasEmail = Boolean(localStorage.getItem('n8n_user_email'));
+        if (hasProfile && hasEmail) {
+          window.location.replace('/');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <div
+    id="registerPageContainer"
+    class="hidden max-w-3xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex-grow flex flex-col justify-center"
+  >
+    <!-- Encabezado -->
+    <header class="border-b-2 border-n8n pb-6 mb-8">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-n8n/10 text-n8n text-xs font-bold uppercase tracking-wider mb-3">
+        Cuenta de Estudiante
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black text-slate-100 tracking-tight mb-2">
+        Registrarse en el Curso
+      </h1>
+      <p class="text-sm sm:text-base text-slate-400">
+        Completa tus datos básicos para crear tu cuenta y desbloquear todos los módulos de aprendizaje.
+      </p>
+    </header>
+
+    <AuthForms mode="register-only" redirectOnSuccess="/" />
+
+    <p class="text-center text-xs text-slate-400 mt-6">
+      ¿Ya estás registrado?
+      <a href="/#authSection" class="text-n8n hover:text-n8n-light font-semibold underline-offset-2 hover:underline">
+        Inicia sesión desde la página de inicio
+      </a>
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  import { isLoggedIn, PROGRESS_EVENT } from '@/scripts/progress';
+
+  const container = document.getElementById('registerPageContainer');
+
+  function enforceGuestOnly() {
+    if (isLoggedIn()) {
+      window.location.replace('/');
+      return;
+    }
+    container?.classList.remove('hidden');
+  }
+
+  window.addEventListener(PROGRESS_EVENT, enforceGuestOnly);
+  enforceGuestOnly();
+</script>

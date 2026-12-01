@@ -3,8 +3,8 @@
  * Centraliza usuarios, módulos (evaluaciones) y videos vistos.
  */
 
-// PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT (terminada en /exec)
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/TU_URL_COPIADA/exec';
+const GOOGLE_SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbzNaulxbxR1mCjvVqHuHNLjVYDZdBMfb9f64deu4Z_mbSsyUlLips6e9ekLQwRRcclt/exec';
 
 export interface ModuleVideoProgress {
   [videoId: string]: boolean;
@@ -82,7 +82,11 @@ async function hashPassword(password: string): Promise<string> {
 }
 
 function hasRemoteSheetConfigured(): boolean {
-  return Boolean(GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/'));
+  return Boolean(
+    GOOGLE_SCRIPT_URL &&
+      GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/') &&
+      !GOOGLE_SCRIPT_URL.includes('TU_URL_COPIADA')
+  );
 }
 
 async function postToGoogleSheet(payload: Record<string, unknown>): Promise<AuthResult> {
@@ -141,7 +145,6 @@ export async function registerUser(input: {
   const passwordHash = await hashPassword(password);
   const profile: UserProfile = { firstName, lastName, email };
 
-  // 1. Enviar a Google Sheets si la URL está configurada
   if (hasRemoteSheetConfigured()) {
     try {
       const remoteResult = await postToGoogleSheet({
@@ -165,7 +168,6 @@ export async function registerUser(input: {
       };
     }
   } else {
-    // Respaldo solo local si aún no se ha pegado la URL
     const users = getRegisteredUsers();
     if (users[normalizedEmail]) {
       return {
@@ -175,7 +177,6 @@ export async function registerUser(input: {
     }
   }
 
-  // 2. Guardar caché local e iniciar sesión
   const users = getRegisteredUsers();
   users[normalizedEmail] = { ...profile, passwordHash };
   localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
@@ -185,7 +186,7 @@ export async function registerUser(input: {
 }
 
 /**
- * Verifica correo y contraseña contra Google Sheets (y respaldo local) e inicia sesión.
+ * Verifica correo y contraseña contra Google Sheets e inicia sesión.
  */
 export async function loginUser(emailInput: string, password: string): Promise<AuthResult> {
   if (typeof window === 'undefined') {
@@ -204,14 +205,12 @@ export async function loginUser(emailInput: string, password: string): Promise<A
 
   const passwordHash = await hashPassword(password);
 
-  // 1. Validar contra Google Sheets primero (funciona en cualquier PC o celular)
   if (hasRemoteSheetConfigured()) {
     try {
       const remoteResult = await postToGoogleSheet({
         action: 'login',
         correo: email,
         passwordHash,
-        passwordPlain: password,
       });
 
       if (remoteResult.ok && remoteResult.user) {
@@ -222,18 +221,18 @@ export async function loginUser(emailInput: string, password: string): Promise<A
         return { ok: true, user: remoteResult.user };
       }
 
-      if (!remoteResult.ok) {
-        return {
-          ok: false,
-          error: remoteResult.error || 'Credenciales inválidas.',
-        };
-      }
+      return {
+        ok: false,
+        error: remoteResult.error || 'Credenciales inválidas.',
+      };
     } catch {
-      // Si falla la red, intenta validar contra caché local abajo
+      return {
+        ok: false,
+        error: 'No se pudo conectar con Google Sheets. Verifica tu conexión o el acceso de Apps Script.',
+      };
     }
   }
 
-  // 2. Respaldo en localStorage
   const users = getRegisteredUsers();
   const account = users[normalizedEmail];
   if (!account) {

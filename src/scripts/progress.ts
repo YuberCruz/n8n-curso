@@ -1,7 +1,10 @@
 /**
- * Servicio de almacenamiento y gestión de progreso en LocalStorage.
+ * Servicio de almacenamiento y gestión de progreso en LocalStorage + Google Sheets.
  * Centraliza usuarios, módulos (evaluaciones) y videos vistos.
  */
+
+// PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT (terminada en /exec)
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/TU_URL_COPIADA/exec';
 
 export interface ModuleVideoProgress {
   [videoId: string]: boolean;
@@ -36,7 +39,6 @@ const STORAGE_KEYS = {
 
 export const PROGRESS_EVENT = 'n8n:progress-updated';
 
-// Cantidad de videos por módulo (actualiza aquí si agregas más módulos o videos)
 export const MODULE_VIDEO_COUNTS: Record<string, number> = {
   'modulo-1': 5,
   'modulo-2': 1,
@@ -79,11 +81,31 @@ async function hashPassword(password: string): Promise<string> {
   return `fnv_${(h >>> 0).toString(16)}`;
 }
 
+function hasRemoteSheetConfigured(): boolean {
+  return Boolean(GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/'));
+}
+
+async function postToGoogleSheet(payload: Record<string, unknown>): Promise<AuthResult> {
+  // Se usa text/plain para evitar bloqueos CORS preflight en Google Apps Script
+  const response = await fetch(GOOGLE_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return (await response.json()) as AuthResult;
+}
+
 export function isLoggedIn(): boolean {
   if (typeof window === 'undefined') return false;
   return Boolean(getUserProfile() && getUserEmail());
 }
 
+/**
+ * Registra un nuevo usuario en Google Sheets ('base de datos n8n') y en localStorage.
+ */
 export async function registerUser(input: {
   firstName: string;
   lastName: string;
@@ -110,24 +132,55 @@ export async function registerUser(input: {
     return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
   }
 
-  const users = getRegisteredUsers();
-  if (users[normalizedEmail]) {
-    return {
-      ok: false,
-      error: 'Ya existe una cuenta registrada con este correo electrónico. Inicia sesión.',
-    };
-  }
-
   const passwordHash = await hashPassword(password);
   const profile: UserProfile = { firstName, lastName, email };
-  users[normalizedEmail] = { ...profile, passwordHash };
 
+  // 1. Enviar a Google Sheets si la URL está configurada
+  if (hasRemoteSheetConfigured()) {
+    try {
+      const remoteResult = await postToGoogleSheet({
+        action: 'register',
+        nombre: firstName,
+        apellido: lastName,
+        correo: email,
+        passwordHash,
+      });
+
+      if (!remoteResult.ok) {
+        return {
+          ok: false,
+          error: remoteResult.error || 'No se pudo completar el registro en la base de datos.',
+        };
+      }
+    } catch {
+      return {
+        ok: false,
+        error: 'Error de conexión con Google Sheets. Verifica tu internet e inténtalo de nuevo.',
+      };
+    }
+  } else {
+    // Respaldo solo local si aún no se ha pegado la URL
+    const users = getRegisteredUsers();
+    if (users[normalizedEmail]) {
+      return {
+        ok: false,
+        error: 'Ya existe una cuenta registrada con este correo electrónico. Inicia sesión.',
+      };
+    }
+  }
+
+  // 2. Guardar caché local e iniciar sesión
+  const users = getRegisteredUsers();
+  users[normalizedEmail] = { ...profile, passwordHash };
   localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
   setUserProfile(profile);
 
   return { ok: true, user: profile };
 }
 
+/**
+ * Verifica correo y contraseña contra Google Sheets (y respaldo local) e inicia sesión.
+ */
 export async function loginUser(emailInput: string, password: string): Promise<AuthResult> {
   if (typeof window === 'undefined') {
     return { ok: false, error: 'Operación solo disponible en el navegador.' };
@@ -143,6 +196,38 @@ export async function loginUser(emailInput: string, password: string): Promise<A
     return { ok: false, error: 'Ingresa tu contraseña.' };
   }
 
+  const passwordHash = await hashPassword(password);
+
+  // 1. Validar contra Google Sheets primero (funciona en cualquier PC o celular)
+  if (hasRemoteSheetConfigured()) {
+    try {
+      const remoteResult = await postToGoogleSheet({
+        action: 'login',
+        correo: email,
+        passwordHash,
+        passwordPlain: password,
+      });
+
+      if (remoteResult.ok && remoteResult.user) {
+        const users = getRegisteredUsers();
+        users[normalizedEmail] = { ...remoteResult.user, passwordHash };
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        setUserProfile(remoteResult.user);
+        return { ok: true, user: remoteResult.user };
+      }
+
+      if (!remoteResult.ok) {
+        return {
+          ok: false,
+          error: remoteResult.error || 'Credenciales inválidas.',
+        };
+      }
+    } catch {
+      // Si falla la red, intenta validar contra caché local abajo
+    }
+  }
+
+  // 2. Respaldo en localStorage
   const users = getRegisteredUsers();
   const account = users[normalizedEmail];
   if (!account) {
@@ -152,7 +237,6 @@ export async function loginUser(emailInput: string, password: string): Promise<A
     };
   }
 
-  const passwordHash = await hashPassword(password);
   if (account.passwordHash !== passwordHash) {
     return { ok: false, error: 'Contraseña incorrecta. Inténtalo nuevamente.' };
   }
@@ -229,9 +313,6 @@ export function clearUserEmail(): void {
   notifyChange();
 }
 
-/**
- * Obtiene el objeto completo de progreso (evaluaciones + mapas *_videos).
- */
 export function getProgress(): CourseProgress {
   if (typeof window === 'undefined') return {};
   try {
@@ -259,17 +340,11 @@ export function getProgress(): CourseProgress {
   }
 }
 
-/**
- * Verifica si la evaluación/ejercicio de un módulo está completada.
- */
 export function isModuleCompleted(moduleId: string): boolean {
   const progress = getProgress();
   return Boolean(progress[moduleId]);
 }
 
-/**
- * Marca la evaluación/ejercicio de un módulo como completado.
- */
 export function setModuleCompleted(moduleId: string, completed = true): void {
   if (typeof window === 'undefined') return;
   const current = getProgress();
@@ -283,9 +358,6 @@ export function setModuleCompleted(moduleId: string, completed = true): void {
   notifyChange();
 }
 
-/**
- * Marca un video como visto dentro de un módulo y dispara el evento global.
- */
 export function markVideoWatched(moduleId: string, videoId: string): void {
   if (typeof window === 'undefined' || !moduleId || !videoId) return;
   const current = getProgress();
@@ -303,9 +375,6 @@ export function markVideoWatched(moduleId: string, videoId: string): void {
   }
 }
 
-/**
- * Verifica si un video específico ya fue visto.
- */
 export function isVideoWatched(moduleId: string, videoId: string): boolean {
   if (!moduleId || !videoId) return false;
   const current = getProgress();
@@ -317,9 +386,6 @@ export function isVideoWatched(moduleId: string, videoId: string): boolean {
   return false;
 }
 
-/**
- * Estadísticas combinadas de un módulo (60% videos + 40% evaluación).
- */
 export function getModuleDetailedStats(moduleId: string): {
   watchedVideos: number;
   totalVideos: number;
@@ -349,9 +415,6 @@ export function getModuleDetailedStats(moduleId: string): {
   };
 }
 
-/**
- * Estadísticas globales combinadas para una lista de módulos.
- */
 export function calculateProgressStats(moduleIds: string[]): {
   completedCount: number;
   total: number;

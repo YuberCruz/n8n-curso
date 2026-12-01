@@ -86,12 +86,18 @@ function hasRemoteSheetConfigured(): boolean {
 }
 
 async function postToGoogleSheet(payload: Record<string, unknown>): Promise<AuthResult> {
-  // Se usa text/plain para evitar bloqueos CORS preflight en Google Apps Script
-  const response = await fetch(GOOGLE_SCRIPT_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(payload)) {
+    if (value !== undefined && value !== null) {
+      params.set(key, String(value));
+    }
+  }
+
+  const response = await fetch(`${GOOGLE_SCRIPT_URL}?${params.toString()}`, {
+    method: 'GET',
+    redirect: 'follow',
   });
+
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
